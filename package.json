@@ -20,13 +20,17 @@
     "worker:test": "vitest run",
     "worker:test:coverage": "vitest run --coverage",
     "worker:check": "pnpm run worker:typecheck && pnpm run worker:test:coverage",
-    "check:all": "pnpm run check && pnpm run worker:check"
+    "check:all": "pnpm run check && pnpm run worker:check",
+    "prepare": "husky"
   },
   "dependencies": {
     "@market-alerts/core": "workspace:*"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.2.2",
+    "@commitlint/config-conventional": "^21.2.2",
     "@vitest/coverage-v8": "^5.1.2",
+    "husky": "^9.1.7",
     "tsx": "^4.19.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2",

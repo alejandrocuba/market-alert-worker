@@ -1,5 +1,11 @@
 # Design System Specification
 
+> [!IMPORTANT]
+> This document inherits and extends the global design and accessibility standards defined in the central [Core Design Specification (DESIGN-SYSTEM.core.md)](DESIGN-SYSTEM.core.md).
+> It serves as the **single source of truth** for all visual tokens, custom components, and animation settings specific to this UI. **Strict adherence is mandatory.**
+
+# Design System Specification
+
 The `web/` application (**MarketAlerts**) aligns with the Zelenia Labs **MarketWaves** visual identity:
 
 - **Color Schemes:** Obsidian Editorial Dark (`#090a0c`) default and Alabaster Editorial Paper (`#f6f5f0`) light mode, controlled via `web/src/styles/tokens.css` (`light-dark()` + `[data-theme="light"]`). Zero hex literals are permitted outside `tokens.css`.
