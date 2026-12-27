@@ -1,14 +1,17 @@
 # Market Alert Worker
 
-[![CI](https://github.com/alejandrocuba/market-alert-worker/actions/workflows/ci.yml/badge.svg)](https://github.com/alejandrocuba/market-alert-worker/actions/workflows/ci.yml)
+[![CI](https://github.com/zelenia-labs/market-alerts/actions/workflows/ci.yml/badge.svg)](https://github.com/zelenia-labs/market-alerts/actions/workflows/ci.yml)
+[![Pages](https://github.com/zelenia-labs/market-alerts/actions/workflows/pages.yml/badge.svg)](https://github.com/zelenia-labs/market-alerts/actions/workflows/pages.yml)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflareworkers&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)
 ![Vitest](https://img.shields.io/badge/Vitest-4.x-6E9F18?logo=vitest&logoColor=white)
-[![Dependabot](https://img.shields.io/badge/Dependabot-enabled-025E8C?logo=dependabot&logoColor=white)](https://github.com/alejandrocuba/market-alert-worker/security/dependabot)
+[![Dependabot](https://github.com/zelenia-labs/market-alerts/security/dependabot)](https://github.com/zelenia-labs/market-alerts/security/dependabot)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![Last Commit](https://img.shields.io/github/last-commit/alejandrocuba/market-alert-worker)
+![Last Commit](https://img.shields.io/github/last-commit/zelenia-labs/market-alerts)
 
-Cloudflare Worker that monitors `VOO` and `VEU` using a two-cron architecture, in-memory Wilder `RSI(14)` and 60-day drawdown recalculation over cached daily closes, and grouped `ntfy` push notifications.
+Live dashboard & client-side rule simulator: **https://zelenia-labs.github.io/market-alerts/**
+
+Cloudflare Worker + pnpm monorepo that monitors `VOO` and `VEU` using a two-cron architecture, in-memory Wilder `RSI(14)` and drawdown recalculation over cached daily closes, grouped `ntfy` push notifications, and a static GitHub Pages telemetry app.
 
 ## Architecture
 
@@ -62,8 +65,10 @@ curl -sS -X POST -H "Authorization: Bearer $TEST_SECRET" "https://<your-worker>.
 
 ```bash
 pnpm install
-pnpm run check          # Typecheck + tests with coverage
-pnpm run dev            # Test locally against live KV (with TEST_SECRET in .dev.vars)
+pnpm run check:all      # Worker + core + web typecheck, tests, and Vite build
+pnpm run snapshot:generate # Refresh sanitized web/public/data/snapshot.json
+pnpm run web:dev        # Start local Vite dev server for the Pages app
+pnpm run dev            # Test Worker locally against live KV (with TEST_SECRET in .dev.vars)
 pnpm run dev:cron       # Simulate Cron Triggers locally (/__scheduled?cron=...)
 pnpm run logs           # Stream live production logs (wrangler tail)
 pnpm run secrets        # List secret names configured in Cloudflare (never values)
