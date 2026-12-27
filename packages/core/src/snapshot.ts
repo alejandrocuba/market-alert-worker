@@ -115,6 +115,7 @@ export function buildTickerSnapshot(input: {
     rsi14,
     regime: classification.regime,
     trend,
+    recentDates: sorted.slice(-260).map((bar) => bar.date),
     recentCloses: closes.slice(-260).map((close) => roundTo(close, 4)),
   };
 }
@@ -156,6 +157,7 @@ export function buildSnapshot(input: {
       rsi14: ticker.rsi14,
       regime: ticker.regime,
       trend: ticker.trend,
+      recentDates: [...ticker.recentDates],
       recentCloses: [...ticker.recentCloses],
     })),
   };
@@ -232,6 +234,17 @@ export function validateSnapshot(raw: unknown): SnapshotV1 {
       return close;
     });
 
+    if (!Array.isArray(item.recentDates) || item.recentDates.length !== recentCloses.length) {
+      throw new Error(`Invalid recentDates length for ${symbol}`);
+    }
+    const recentDates = item.recentDates.map((value, dIdx) => {
+      const date = assertNonEmptyString(value, `${symbol}.recentDates[${dIdx}]`);
+      if (!DATE_REGEX.test(date)) {
+        throw new Error(`Invalid date in ${symbol}.recentDates[${dIdx}]`);
+      }
+      return date;
+    });
+
     const previousClose =
       item.previousClose === null
         ? null
@@ -258,6 +271,7 @@ export function validateSnapshot(raw: unknown): SnapshotV1 {
       rsi14: assertFiniteNumber(item.rsi14, `${symbol}.rsi14`),
       regime: assertRegime(item.regime, `${symbol}.regime`),
       trend: assertTrend(item.trend, `${symbol}.trend`),
+      recentDates,
       recentCloses,
     };
   });

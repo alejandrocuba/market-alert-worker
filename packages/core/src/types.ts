@@ -70,7 +70,15 @@ export interface TickerSnapshot {
   rsi14: number;
   regime: Regime;
   trend: SnapshotTrend | null;
+  recentDates: string[];
   recentCloses: number[];
+}
+
+export interface IndicatorPoint {
+  date: string;
+  close: number;
+  sma200: number | null;
+  rsi14: number | null;
 }
 
 export interface SnapshotV1 {

@@ -1,15 +1,15 @@
-# Market Alert Worker
+# MarketAlerts (`market-alert-worker`)
 
-[![CI](https://github.com/zelenia-labs/market-alerts/actions/workflows/ci.yml/badge.svg)](https://github.com/zelenia-labs/market-alerts/actions/workflows/ci.yml)
-[![Pages](https://github.com/zelenia-labs/market-alerts/actions/workflows/pages.yml/badge.svg)](https://github.com/zelenia-labs/market-alerts/actions/workflows/pages.yml)
+[![CI](https://github.com/zelenia-labs/marketalerts/actions/workflows/ci.yml/badge.svg)](https://github.com/zelenia-labs/marketalerts/actions/workflows/ci.yml)
+[![Pages](https://github.com/zelenia-labs/marketalerts/actions/workflows/pages.yml/badge.svg)](https://github.com/zelenia-labs/marketalerts/actions/workflows/pages.yml)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflareworkers&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-4.x-6E9F18?logo=vitest&logoColor=white)
-[![Dependabot](https://github.com/zelenia-labs/market-alerts/security/dependabot)](https://github.com/zelenia-labs/market-alerts/security/dependabot)
+![Vitest](https://img.shields.io/badge/Vitest-5.x-6E9F18?logo=vitest&logoColor=white)
+[![Dependabot](https://github.com/zelenia-labs/marketalerts/security/dependabot)](https://github.com/zelenia-labs/marketalerts/security/dependabot)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![Last Commit](https://img.shields.io/github/last-commit/zelenia-labs/market-alerts)
+![Last Commit](https://img.shields.io/github/last-commit/zelenia-labs/marketalerts)
 
-Live dashboard & client-side rule simulator: **https://zelenia-labs.github.io/market-alerts/**
+Live dashboard & Wilder RSI(14) oversold chart: **https://zelenia-labs.github.io/marketalerts/**
 
 Cloudflare Worker + pnpm monorepo that monitors `VOO` and `VEU` using a two-cron architecture, in-memory Wilder `RSI(14)` and drawdown recalculation over cached daily closes, grouped `ntfy` push notifications, and a static GitHub Pages telemetry app.
 

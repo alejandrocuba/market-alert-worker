@@ -3,6 +3,9 @@ import {
   DEFAULT_THRESHOLDS,
   buildSnapshot,
   buildTickerSnapshot,
+  computeIndicatorSeries,
+  computeSma,
+  computeWilderRsi,
   simulateTickerScenario,
   validateSimulatorConfig,
   validateSnapshot,
@@ -38,6 +41,7 @@ describe("snapshot allowlist & validation", () => {
     expect(snapshot.tickers[0].symbol).toBe("VOO");
     expect(snapshot.tickers[0].sma200).not.toBeNull();
     expect(snapshot.tickers[0].trend).toMatch(/^(ABOVE|BELOW)$/);
+    expect(snapshot.tickers[0].recentDates.length).toBe(snapshot.tickers[0].recentCloses.length);
 
     const serialized = JSON.stringify(snapshot);
     expect(serialized).not.toContain("NTFY_TOPIC");
@@ -123,5 +127,22 @@ describe("snapshot allowlist & validation", () => {
     expect(scenario.regime).toBe("OVERSOLD_EXTREME");
     expect(scenario.priority).toBe("urgent");
     expect(scenario.triggeredRules.length).toBeGreaterThan(0);
+  });
+
+  it("computes indicator series matching computeWilderRsi and computeSma on the final bar", () => {
+    const bars = makeBars(220, 500);
+    const dates = bars.map((b) => b.date);
+    const closes = bars.map((b) => b.close);
+    const series = computeIndicatorSeries(dates, closes);
+
+    expect(series.length).toBe(220);
+    expect(series[0].rsi14).toBeNull();
+    expect(series[14].rsi14).not.toBeNull();
+    expect(series[198].sma200).toBeNull();
+    expect(series[199].sma200).not.toBeNull();
+
+    const last = series[series.length - 1];
+    expect(last.rsi14).toBe(Number(computeWilderRsi(closes, 14).toFixed(2)));
+    expect(last.sma200).toBe(Number((computeSma(closes, 200) ?? 0).toFixed(2)));
   });
 });

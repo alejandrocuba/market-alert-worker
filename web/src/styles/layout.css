@@ -37,8 +37,8 @@
     color: var(--text-primary);
   }
 
-  .brand-mark__accent {
-    stroke: var(--accent-primary);
+  .brand-mark__dot {
+    fill: var(--accent-primary);
   }
 
   .brand-title {
@@ -108,11 +108,15 @@
     gap: 1rem;
   }
 
-  .simulator-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    gap: 1rem;
-    align-items: start;
+  .chart-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .chart-viewport {
+    position: relative;
+    inline-size: 100%;
   }
 
   .site-footer {
@@ -195,9 +199,9 @@
     block-size: 0.9375rem;
   }
 
-  @media (max-width: 54rem) {
-    .simulator-layout {
-      grid-template-columns: 1fr;
+  @media (max-width: 44rem) {
+    .masthead {
+      padding-block: 1rem 0.75rem;
     }
   }
 }

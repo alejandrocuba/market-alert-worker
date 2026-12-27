@@ -1,3 +1,5 @@
+import type { IndicatorPoint } from "./types";
+
 /**
  * Computes the maximum close over the trailing `window` bars.
  */
@@ -93,4 +95,67 @@ export function isPriceAnomalous(price: number, lastClose: number, maxMovePct = 
     return true;
   }
   return Math.abs(price - lastClose) / lastClose > maxMovePct / 100;
+}
+
+/**
+ * Computes running Wilder RSI(period) and SMA(smaWindow) series aligned with `dates` and `closes`.
+ * Values are null before the respective warmup window is reached.
+ */
+export function computeIndicatorSeries(
+  dates: readonly string[],
+  closes: readonly number[],
+  rsiPeriod = 14,
+  smaWindow = 200,
+): IndicatorPoint[] {
+  const len = Math.min(dates.length, closes.length);
+  const points: IndicatorPoint[] = [];
+  if (len === 0) return points;
+
+  let gainSum = 0;
+  let lossSum = 0;
+  let avgGain = 0;
+  let avgLoss = 0;
+  let rollingSum = 0;
+
+  for (let i = 0; i < len; i++) {
+    const close = closes[i];
+    rollingSum += close;
+    if (i >= smaWindow) {
+      rollingSum -= closes[i - smaWindow];
+    }
+    const sma200 = i >= smaWindow - 1 ? Number((rollingSum / smaWindow).toFixed(2)) : null;
+
+    let rsi14: number | null = null;
+    if (i > 0 && i <= rsiPeriod) {
+      const delta = close - closes[i - 1];
+      if (delta > 0) gainSum += delta;
+      else if (delta < 0) lossSum += -delta;
+
+      if (i === rsiPeriod) {
+        avgGain = gainSum / rsiPeriod;
+        avgLoss = lossSum / rsiPeriod;
+        if (avgLoss === 0 && avgGain === 0) rsi14 = 50;
+        else if (avgLoss === 0) rsi14 = 100;
+        else rsi14 = Number((100 - 100 / (1 + avgGain / avgLoss)).toFixed(2));
+      }
+    } else if (i > rsiPeriod) {
+      const delta = close - closes[i - 1];
+      const gain = delta > 0 ? delta : 0;
+      const loss = delta < 0 ? -delta : 0;
+      avgGain = (avgGain * (rsiPeriod - 1) + gain) / rsiPeriod;
+      avgLoss = (avgLoss * (rsiPeriod - 1) + loss) / rsiPeriod;
+      if (avgLoss === 0 && avgGain === 0) rsi14 = 50;
+      else if (avgLoss === 0) rsi14 = 100;
+      else rsi14 = Number((100 - 100 / (1 + avgGain / avgLoss)).toFixed(2));
+    }
+
+    points.push({
+      date: dates[i],
+      close,
+      sma200,
+      rsi14,
+    });
+  }
+
+  return points;
 }
