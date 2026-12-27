@@ -163,35 +163,29 @@
               <p class="status-feedback">Loading market telemetry&hellip;</p>
             </div>
 
-          <article
-            id="expanded-chart-panel"
-            class="chart-card"
-            role="tabpanel"
-            aria-labelledby="chart-heading"
-          >
-            <div class="chart-card__header">
-              <div>
-                <h3 id="chart-heading" class="section-title">Price &amp; Oversold RSI(14)</h3>
-                <p id="chart-subtitle" class="section-subtitle">
-                  Loading historical close &amp; RSI series&hellip;
-                </p>
+            <article
+              id="expanded-chart-panel"
+              class="chart-card"
+              role="tabpanel"
+              aria-label="Selected ETF price and RSI(14) chart"
+            >
+              <div class="chart-card__toolbar">
+                <div id="chart-legend" class="chart-legend"></div>
+                <div class="chart-range-group">
+                  <span id="chart-date-range" class="chart-date-range">Loading range&hellip;</span>
+                  <div
+                    id="chart-timeframe"
+                    class="segmented-control"
+                    role="group"
+                    aria-label="Chart timeframe"
+                  ></div>
+                </div>
               </div>
-            </div>
 
-            <div class="chart-card__toolbar">
-              <div id="chart-legend" class="chart-legend"></div>
-              <div
-                id="chart-timeframe"
-                class="segmented-control"
-                role="group"
-                aria-label="Chart timeframe"
-              ></div>
-            </div>
-
-            <div id="chart-container" class="chart-card__body">
-              <p class="status-feedback">Waiting for snapshot&hellip;</p>
-            </div>
-          </article>
+              <div id="chart-container" class="chart-card__body">
+                <p class="status-feedback">Waiting for snapshot&hellip;</p>
+              </div>
+            </article>
           </div>
         </section>
 
