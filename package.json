@@ -12,10 +12,20 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "check": "pnpm run typecheck && pnpm run test:coverage"
+    "check": "pnpm run typecheck && pnpm run test:coverage",
+    "snapshot:generate": "tsx scripts/generate-snapshot.ts",
+    "web:dev": "pnpm --filter @market-alerts/web dev",
+    "web:build": "pnpm --filter @market-alerts/web build",
+    "web:test": "pnpm --filter @market-alerts/web test",
+    "web:typecheck": "pnpm --filter @market-alerts/web typecheck",
+    "check:all": "pnpm run check && pnpm run web:typecheck && pnpm run web:test && pnpm run web:build"
+  },
+  "dependencies": {
+    "@market-alerts/core": "workspace:*"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^4.1.12",
+    "tsx": "^4.19.0",
     "typescript": "^5.8.0",
     "vitest": "^4.1.12",
     "wrangler": "^4.177.0"
