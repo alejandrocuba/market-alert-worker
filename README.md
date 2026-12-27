@@ -5,6 +5,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)
 ![Vitest](https://img.shields.io/badge/Vitest-4.x-6E9F18?logo=vitest&logoColor=white)
 [![Dependabot](https://img.shields.io/badge/Dependabot-enabled-025E8C?logo=dependabot&logoColor=white)](https://github.com/alejandrocuba/market-alert-worker/security/dependabot)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Last Commit](https://img.shields.io/github/last-commit/alejandrocuba/market-alert-worker)
 
 Cloudflare Worker that monitors `VOO` and `VEU` using a two-cron architecture, in-memory Wilder `RSI(14)` and 60-day drawdown recalculation over cached daily closes, and grouped `ntfy` push notifications.
@@ -12,12 +13,14 @@ Cloudflare Worker that monitors `VOO` and `VEU` using a two-cron architecture, i
 ## Architecture
 
 - **Daily Baseline Sync (`0 22 * * 1-5` UTC):** Fetches ~100 consolidated daily closes per ticker, computes `rollingHigh60`, and stores `baseline:${symbol}` in Cloudflare KV (`MARKET_ALERT_STATE`). Skips writes when `lastBarDate` is unchanged.
-- **Intraday Check (`*/15 13-21 * * 1-5` UTC):** Gates on `America/New_York` market hours (`09:30–16:00`, Mon–Fri; starts at `13:00 UTC` to cover `09:30 EDT`). Fetches only the current quote, exits silently (`market_closed_or_stale`) if the quote is older than 30 minutes, appends the live price (or replaces today's bar if already synced) in memory, and recalculates `RSI(14)` and `drawdownPct` from scratch.
+- **Intraday Check (`*/15 13-21 * * 1-5` UTC):** Gates on `America/New_York` market hours (`09:30–16:00`, Mon–Fri; starts at `13:00 UTC` to cover `09:30 EDT`). Fetches only the current quote, exits silently (`market_closed_or_stale`) if the quote is older than 30 minutes, appends the live price (or replaces today's bar if `baseline.lastBarDate` matches the quote's NY date) in memory, and recalculates `RSI(14)` and `drawdownPct` from scratch.
 - **Market Data Providers:** Uses **Twelve Data** as primary when `MARKET_API_KEY` is configured (sent via `Authorization: apikey <key>` header) and automatically falls back to **Yahoo Finance**.
 - **Grouped Notifications & Safety Nets:**
   - Groups multiple triggered tickers in a single run into one `ntfy` notification using the highest priority (`urgent` over `high`).
-  - **Sanity check:** Aborts market alerts if `|price - lastClose| / lastClose > 15%` and sends a data-anomaly warning instead.
-  - **Healthcheck (`health:state`):** Tracks `consecutiveFailures` during market hours and sends a single daily degraded alert after `>= 3` consecutive failures.
+  - **Deferred alert-state persistence:** Alerted ticker KV state (`state:${symbol}`) is written only *after* `ntfy` confirms delivery (via `Promise.allSettled`), so transient outages do not silently swallow alerts.
+  - **Sanitized `ntfy` errors:** Network errors strip the private `NTFY_TOPIC` before logging.
+  - **Sanity check:** Aborts market alerts if `|price - lastClose| / lastClose > 15%` and sends a data-anomaly warning instead (isolated in its own `try/catch`).
+  - **Isolated per-job healthcheck:** Tracks `consecutiveFailures` separately under `health:state:intraday` and `health:state:daily_sync` so intraday successes never mask daily-sync failures. Sends a single daily degraded alert once a job hits `>= 3` consecutive failures (including `missing_baseline` and `ntfy` delivery errors) and always persists health state even if `ntfy` is unreachable.
 
 ## Alert & Rearm Rules
 
@@ -32,7 +35,9 @@ Configured via `vars` in `wrangler.jsonc`:
 
 ## Configuration & Secrets
 
-Non-sensitive thresholds and `TICKERS="VOO,VEU"` live in `wrangler.jsonc` under `vars`. Sensitive credentials must be stored as encrypted Cloudflare Secrets (never committed):
+Non-sensitive thresholds, `TICKERS="VOO,VEU"`, and `NTFY_BASE_URL` live in `wrangler.jsonc` under `vars`. At runtime, `src/config.ts` validates positive thresholds, ensures `EXTREME_RSI_MAX <= WARN_RSI_MAX`, and enforces `https://` for `NTFY_BASE_URL` (allowing `http://localhost` / `http://127.0.0.1` for local dev), falling back to safe defaults with a structured warning if invalid.
+
+Sensitive credentials must be stored as encrypted Cloudflare Secrets (never committed):
 
 - `NTFY_TOPIC` (required for notifications): Private `ntfy` topic name.
 - `TEST_SECRET` (required for manual HTTP endpoint): Token protecting `fetch`.
@@ -40,10 +45,10 @@ Non-sensitive thresholds and `TICKERS="VOO,VEU"` live in `wrangler.jsonc` under 
 
 ## Manual HTTP Endpoint
 
-Protected by `TEST_SECRET` via header-only authentication (`Authorization: Bearer <TEST_SECRET>` or `X-Test-Secret: <TEST_SECRET>`). Query-string secrets are rejected with `401`. `GET /` is read-only; mutating actions require `POST` (otherwise `405 Method Not Allowed`).
+Protected by `TEST_SECRET` via header-only authentication (`Authorization: Bearer <TEST_SECRET>` or `X-Test-Secret: <TEST_SECRET>`). Query-string secrets are rejected with `401`. `GET /` is read-only and returns `{ tickers, baselines, states, health: { intraday, daily_sync } }`; mutating actions require `POST` (otherwise `405 Method Not Allowed`).
 
 ```bash
-# Inspect cached baselines, ticker states, and health state
+# Inspect cached baselines, ticker states, and per-job health state
 curl -sS -H "Authorization: Bearer $TEST_SECRET" https://<your-worker>.workers.dev/
 
 # Force daily baseline sync
@@ -59,16 +64,19 @@ curl -sS -X POST -H "Authorization: Bearer $TEST_SECRET" "https://<your-worker>.
 pnpm install
 pnpm run typecheck
 pnpm test
+pnpm run test:coverage
 pnpm run dev
 ```
 
+CI (`.github/workflows/ci.yml`) runs `typecheck`, `test`, and `wrangler deploy --dry-run` on every push to `main` and pull request.
+
 ## Cloudflare Deployment
 
-1. Create the KV namespace and put the returned `id` into `wrangler.jsonc`:
+1. Ensure the `MARKET_ALERT_STATE` KV namespace exists and its `id` is set in `wrangler.jsonc`:
    ```bash
    ./node_modules/.bin/wrangler kv namespace create MARKET_ALERT_STATE
    ```
-2. Set encrypted secrets:
+2. Set encrypted secrets (use e.g. `openssl rand -hex 32` for `TEST_SECRET`):
    ```bash
    ./node_modules/.bin/wrangler secret put NTFY_TOPIC
    ./node_modules/.bin/wrangler secret put TEST_SECRET
@@ -78,3 +86,8 @@ pnpm run dev
    ```bash
    pnpm run deploy
    ```
+4. *(Optional, recommended after testing)* Set `"workers_dev": false` in `wrangler.jsonc` and redeploy to run cron-only with zero public HTTP surface.
+
+## License
+
+[MIT](LICENSE)
