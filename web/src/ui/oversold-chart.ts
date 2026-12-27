@@ -39,10 +39,11 @@ export function mountOversoldChart(options: {
   containerEl: HTMLElement;
   headingEl: HTMLElement | null;
   subtitleEl: HTMLElement | null;
+  legendEl: HTMLElement | null;
   timeframeEl: HTMLElement | null;
   store: AppStore;
 }): { destroy(): void } {
-  const { containerEl, headingEl, subtitleEl, timeframeEl, store } = options;
+  const { containerEl, headingEl, subtitleEl, legendEl, timeframeEl, store } = options;
 
   function renderTimeframes(active: ChartTimeframe): void {
     if (!timeframeEl) return;
@@ -306,8 +307,7 @@ export function mountOversoldChart(options: {
       }
     });
 
-    const legend = document.createElement("div");
-    legend.className = "chart-legend";
+    const legendItems: HTMLElement[] = [];
     for (const [cls, labelText] of [
       ["legend-swatch--price", "Close Price"],
       ["legend-swatch--sma", "SMA200"],
@@ -322,11 +322,15 @@ export function mountOversoldChart(options: {
       const text = document.createElement("span");
       text.textContent = labelText;
       item.append(swatch, text);
-      legend.append(item);
+      legendItems.push(item);
+    }
+
+    if (legendEl) {
+      legendEl.replaceChildren(...legendItems);
     }
 
     wrapper.append(svg, tooltip);
-    containerEl.replaceChildren(wrapper, legend);
+    containerEl.replaceChildren(wrapper);
   }
 
   const unsubscribe = store.subscribe((_state, reason) => {

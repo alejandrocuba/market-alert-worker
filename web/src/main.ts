@@ -35,6 +35,7 @@ function bootstrap(): void {
   const chartContainerEl = document.getElementById("chart-container");
   const chartHeadingEl = document.getElementById("chart-heading");
   const chartSubtitleEl = document.getElementById("chart-subtitle");
+  const legendEl = document.getElementById("chart-legend");
   const timeframeEl = document.getElementById("chart-timeframe");
   const announcerEl = document.getElementById("sr-announcer");
   const themeBtn = document.getElementById("theme-toggle");
@@ -55,6 +56,7 @@ function bootstrap(): void {
     containerEl: chartContainerEl,
     headingEl: chartHeadingEl,
     subtitleEl: chartSubtitleEl,
+    legendEl,
     timeframeEl,
     store,
   });
