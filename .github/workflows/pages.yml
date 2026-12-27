@@ -45,10 +45,10 @@ jobs:
         run: pnpm run snapshot:generate
 
       - name: Run web unit tests
-        run: pnpm run web:test
+        run: pnpm run test
 
       - name: Build web app
-        run: pnpm run web:build
+        run: pnpm run build
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5

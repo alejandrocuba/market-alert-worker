@@ -36,10 +36,10 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Typecheck
-        run: pnpm run typecheck
+        run: pnpm run worker:typecheck
 
       - name: Run tests
-        run: pnpm test
+        run: pnpm run worker:test
 
       - name: Validate Worker bundle (dry run)
         run: pnpm exec wrangler deploy --dry-run
@@ -66,13 +66,13 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Typecheck web app
-        run: pnpm run web:typecheck
+        run: pnpm run typecheck
 
       - name: Run web tests
-        run: pnpm run web:test
+        run: pnpm run test
 
       - name: Build web app
-        run: pnpm run web:build
+        run: pnpm run build
 
   check:
     name: check
