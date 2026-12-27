@@ -83,7 +83,6 @@
     &[aria-selected="true"] {
       background-color: var(--bg-panel-active);
       border: 1px solid var(--border-strong);
-      border-block-start: 2px solid var(--tab-active-accent);
       border-block-end: 1px solid var(--bg-panel-active);
       border-radius: var(--radius-md) var(--radius-md) 0 0;
       margin-block-end: -1px;
@@ -551,7 +550,7 @@
     }
 
     .telemetry-card[aria-selected="true"] {
-      border-color: var(--tab-active-accent);
+      border-color: var(--border-strong);
     }
 
     .chart-card {
