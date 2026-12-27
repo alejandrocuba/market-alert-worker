@@ -9,7 +9,7 @@ import { fetchMarketSnapshot } from "./data/snapshot-client";
 import { createStore } from "./state/store";
 import { updateFooterMetadata } from "./ui/footer-meta";
 import { renderMarketCards } from "./ui/market-cards";
-import { mountSimulator } from "./ui/simulator";
+import { mountOversoldChart } from "./ui/oversold-chart";
 import { mountThemeToggle, readStoredTheme } from "./ui/theme-toggle";
 
 function showLoadError(containerEl: HTMLElement, message: string, onRetry: () => void): void {
@@ -32,12 +32,14 @@ function showLoadError(containerEl: HTMLElement, message: string, onRetry: () =>
 function bootstrap(): void {
   const cardsEl = document.getElementById("market-cards");
   const asOfEl = document.getElementById("snapshot-as-of");
-  const simulatorRootEl = document.getElementById("simulator-root");
-  const tabsEl = document.getElementById("sim-ticker-tabs");
+  const chartContainerEl = document.getElementById("chart-container");
+  const chartHeadingEl = document.getElementById("chart-heading");
+  const chartSubtitleEl = document.getElementById("chart-subtitle");
+  const timeframeEl = document.getElementById("chart-timeframe");
   const announcerEl = document.getElementById("sr-announcer");
   const themeBtn = document.getElementById("theme-toggle");
 
-  if (!cardsEl || !simulatorRootEl || !tabsEl || !(themeBtn instanceof HTMLButtonElement)) {
+  if (!cardsEl || !chartContainerEl || !(themeBtn instanceof HTMLButtonElement)) {
     return;
   }
 
@@ -49,11 +51,26 @@ function bootstrap(): void {
     store,
   });
 
-  mountSimulator({
-    rootEl: simulatorRootEl,
-    tabsEl,
-    announcerEl,
+  mountOversoldChart({
+    containerEl: chartContainerEl,
+    headingEl: chartHeadingEl,
+    subtitleEl: chartSubtitleEl,
+    timeframeEl,
     store,
+  });
+
+  store.subscribe((state, reason) => {
+    if (!state.snapshot) return;
+    if (reason === "snapshot" || reason === "symbol") {
+      renderMarketCards({
+        containerEl: cardsEl,
+        asOfEl,
+        announcerEl,
+        snapshot: state.snapshot,
+        selectedSymbol: state.selectedSymbol,
+        store,
+      });
+    }
   });
 
   async function load(): Promise<void> {
@@ -62,11 +79,6 @@ function bootstrap(): void {
     try {
       const snapshot = await fetchMarketSnapshot("./data/snapshot.json");
       store.setSnapshot(snapshot);
-      renderMarketCards({
-        containerEl: cardsEl,
-        asOfEl,
-        snapshot,
-      });
       updateFooterMetadata({
         copyrightYearEl: document.getElementById("copyright-year"),
         updatedTimeEl: document.getElementById("updated-time") as HTMLTimeElement | null,

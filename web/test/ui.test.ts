@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_THRESHOLDS, type SnapshotV1 } from "@market-alerts/core";
 import { createStore } from "../src/state/store";
 import { renderMarketCards } from "../src/ui/market-cards";
-import { mountSimulator } from "../src/ui/simulator";
+import { mountOversoldChart } from "../src/ui/oversold-chart";
+
+const SAMPLE_DATES = Array.from({ length: 40 }, (_, i) => {
+  const d = new Date(Date.parse("2026-11-01T00:00:00Z") + i * 86_400_000);
+  return d.toISOString().slice(0, 10);
+});
 
 const SAMPLE_SNAPSHOT: SnapshotV1 = {
   schemaVersion: 1,
@@ -13,7 +18,7 @@ const SAMPLE_SNAPSHOT: SnapshotV1 = {
     {
       symbol: "VOO",
       name: "Vanguard S&P 500 ETF",
-      asOfDate: "2026-12-24",
+      asOfDate: SAMPLE_DATES[SAMPLE_DATES.length - 1],
       lastClose: 500,
       previousClose: 505,
       dailyChangePct: -0.99,
@@ -25,12 +30,13 @@ const SAMPLE_SNAPSHOT: SnapshotV1 = {
       rsi14: 52,
       regime: "NORMAL",
       trend: "ABOVE",
-      recentCloses: Array.from({ length: 20 }, (_, i) => 490 + i),
+      recentDates: SAMPLE_DATES,
+      recentCloses: Array.from({ length: 40 }, (_, i) => 480 + i * 0.5),
     },
     {
       symbol: "VEU",
       name: "Vanguard FTSE All-World ex-US ETF",
-      asOfDate: "2026-12-24",
+      asOfDate: SAMPLE_DATES[SAMPLE_DATES.length - 1],
       lastClose: 75,
       previousClose: 76,
       dailyChangePct: -1.32,
@@ -39,57 +45,72 @@ const SAMPLE_SNAPSHOT: SnapshotV1 = {
       rollingHigh252: 86,
       dd60Pct: -8.54,
       dd52wPct: -12.79,
-      rsi14: 45,
+      rsi14: 28,
       regime: "OVERSOLD_EXTREME",
       trend: "BELOW",
-      recentCloses: Array.from({ length: 20 }, (_, i) => 80 - i * 0.25),
+      recentDates: SAMPLE_DATES,
+      recentCloses: Array.from({ length: 40 }, (_, i) => 85 - i * 0.25),
     },
   ],
 };
 
-describe("market cards and simulator UI", () => {
-  it("renders VOO and VEU cards with regime and SMA200 trend badges", () => {
-    document.body.innerHTML = `<div id="cards"></div><span id="asof"></span>`;
-    const cardsEl = document.getElementById("cards")!;
-    const asOfEl = document.getElementById("asof")!;
-
-    renderMarketCards({ containerEl: cardsEl, asOfEl, snapshot: SAMPLE_SNAPSHOT });
-
-    expect(cardsEl.textContent).toContain("VOO");
-    expect(cardsEl.textContent).toContain("VEU");
-    expect(cardsEl.textContent).toContain("ABOVE");
-    expect(cardsEl.textContent).toContain("BELOW");
-    expect(cardsEl.textContent).toContain("OVERSOLD EXTREME");
-    expect(asOfEl.textContent).toContain("2026-12-24");
-  });
-
-  it("updates simulated regime when applying a preset or price shock", () => {
+describe("selectable market cards & expanded 2-pane chart", () => {
+  it("renders selectable VOO/VEU cards with RSI sparklines and switches expanded chart on click", () => {
     document.body.innerHTML = `
-      <div id="tabs"></div>
-      <div id="sim"></div>
+      <div id="cards"></div>
+      <span id="asof"></span>
+      <h2 id="chart-heading"></h2>
+      <p id="chart-subtitle"></p>
+      <div id="chart-timeframe"></div>
+      <div id="chart-container"></div>
       <div id="announcer"></div>
     `;
+
     const store = createStore("dark");
-    const sim = mountSimulator({
-      rootEl: document.getElementById("sim")!,
-      tabsEl: document.getElementById("tabs")!,
-      announcerEl: document.getElementById("announcer")!,
+    const cardsEl = document.getElementById("cards")!;
+    const asOfEl = document.getElementById("asof")!;
+    const announcerEl = document.getElementById("announcer")!;
+    const chartHeadingEl = document.getElementById("chart-heading")!;
+    const chartContainerEl = document.getElementById("chart-container")!;
+
+    const chart = mountOversoldChart({
+      containerEl: chartContainerEl,
+      headingEl: chartHeadingEl,
+      subtitleEl: document.getElementById("chart-subtitle"),
+      timeframeEl: document.getElementById("chart-timeframe"),
       store,
     });
 
+    store.subscribe((state, reason) => {
+      if (!state.snapshot) return;
+      if (reason === "snapshot" || reason === "symbol") {
+        renderMarketCards({
+          containerEl: cardsEl,
+          asOfEl,
+          announcerEl,
+          snapshot: state.snapshot,
+          selectedSymbol: state.selectedSymbol,
+          store,
+        });
+      }
+    });
+
     store.setSnapshot(SAMPLE_SNAPSHOT);
-    const simEl = document.getElementById("sim")!;
-    expect(simEl.textContent).toContain("NORMAL");
 
-    store.setPriceShockPct(-15);
-    expect(simEl.textContent).toContain("OVERSOLD EXTREME");
+    const buttons = Array.from(cardsEl.querySelectorAll("button.telemetry-card"));
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0].getAttribute("aria-selected")).toBe("true");
+    expect(buttons[1].getAttribute("aria-selected")).toBe("false");
+    expect(cardsEl.querySelectorAll("svg.sparkline-svg")).toHaveLength(2);
+    expect(chartHeadingEl.textContent).toContain("VOO");
+    expect(chartContainerEl.querySelector("svg.oversold-svg")).not.toBeNull();
 
-    const conservativeBtn = Array.from(simEl.querySelectorAll("button")).find(
-      (btn) => btn.textContent === "Conservative",
-    )!;
-    conservativeBtn.click();
-    expect(document.getElementById("announcer")!.textContent).toContain("Conservative preset applied");
+    // Click VEU card to switch expanded chart
+    (buttons[1] as HTMLButtonElement).click();
+    expect(store.getState().selectedSymbol).toBe("VEU");
+    expect(chartHeadingEl.textContent).toContain("VEU");
+    expect(announcerEl.textContent).toContain("VEU");
 
-    sim.destroy();
+    chart.destroy();
   });
 });
