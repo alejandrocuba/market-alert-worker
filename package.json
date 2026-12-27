@@ -4,11 +4,15 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
+    "dev:cron": "wrangler dev --test-scheduled",
     "deploy": "wrangler deploy",
+    "logs": "wrangler tail",
+    "secrets": "wrangler secret list",
     "types": "wrangler types",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "check": "pnpm run typecheck && pnpm run test:coverage"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^4.1.12",
