@@ -152,15 +152,16 @@
             <span id="snapshot-as-of" class="section-meta">Loading snapshot&hellip;</span>
           </div>
 
-          <div
-            id="market-cards"
-            class="market-grid"
-            role="tablist"
-            aria-label="Select ETF to inspect chart"
-            aria-busy="true"
-          >
-            <p class="status-feedback">Loading market telemetry&hellip;</p>
-          </div>
+          <div class="telemetry-tabs-shell">
+            <div
+              id="market-cards"
+              class="market-grid"
+              role="tablist"
+              aria-label="Select ETF to inspect chart"
+              aria-busy="true"
+            >
+              <p class="status-feedback">Loading market telemetry&hellip;</p>
+            </div>
 
           <article
             id="expanded-chart-panel"
@@ -191,6 +192,7 @@
               <p class="status-feedback">Waiting for snapshot&hellip;</p>
             </div>
           </article>
+          </div>
         </section>
 
         <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>

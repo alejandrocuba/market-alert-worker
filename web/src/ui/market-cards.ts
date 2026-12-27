@@ -181,11 +181,7 @@ function createTickerCard(
   sparkLabel.textContent = "30d RSI(14)";
   sparkRow.append(sparkLabel, createRsiSparkline(ticker));
 
-  const footerCue = document.createElement("div");
-  footerCue.className = "telemetry-card__cue";
-  footerCue.textContent = isSelected ? "Viewing chart below ↓" : "Inspect chart ↓";
-
-  card.append(top, priceRow, metrics, sparkRow, footerCue);
+  card.append(top, priceRow, metrics, sparkRow);
   return card;
 }
 

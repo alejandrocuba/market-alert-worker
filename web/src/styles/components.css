@@ -57,7 +57,7 @@
     display: inline-flex;
   }
 
-  /* Selectable Telemetry Cards */
+  /* Selectable Folder-Tab Telemetry Cards */
   .telemetry-card {
     display: flex;
     flex-direction: column;
@@ -65,20 +65,32 @@
     inline-size: 100%;
     padding: 1.25rem;
     text-align: left;
-    background-color: var(--bg-surface);
+    background-color: var(--bg-elevated);
     border: 1px solid var(--border-hairline);
     border-radius: var(--radius-md);
+    margin-block-end: 0.5rem;
+    opacity: 0.85;
     transition:
       border-color var(--transition-fast),
-      background-color var(--transition-fast);
+      background-color var(--transition-fast),
+      opacity var(--transition-fast);
 
     &:hover {
+      opacity: 1;
       border-color: var(--border-strong);
-      background-color: var(--bg-elevated);
     }
 
     &[aria-selected="true"] {
-      border-color: var(--accent-primary);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-block-start: 2px solid var(--accent-primary);
+      border-block-end: 1px solid var(--bg-surface);
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
+      margin-block-end: -1px;
+      padding-block-end: calc(1.25rem + 0.5rem);
+      opacity: 1;
+      position: relative;
+      z-index: 3;
     }
   }
 
@@ -216,16 +228,6 @@
     fill: var(--regime-extreme);
   }
 
-  .telemetry-card__cue {
-    font-size: 0.75rem;
-    font-weight: 500;
-    color: var(--text-muted);
-  }
-
-  .telemetry-card[aria-selected="true"] .telemetry-card__cue {
-    color: var(--accent-primary);
-  }
-
   /* Badges */
   .badge {
     display: inline-flex;
@@ -261,13 +263,23 @@
     border: 1px solid var(--border-hairline);
   }
 
-  /* Chart Card (matches telemetry-card system) */
+  /* Chart Card (fuses with active ETF tab into L-shape) */
   .chart-card {
     display: flex;
     flex-direction: column;
     background-color: var(--bg-surface);
-    border: 1px solid var(--border-hairline);
-    border-radius: var(--radius-md);
+    border: 1px solid var(--border-strong);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    position: relative;
+    z-index: 1;
+  }
+
+  .telemetry-tabs-shell:has(.telemetry-card:first-child[aria-selected="true"]) .chart-card {
+    border-start-end-radius: var(--radius-md);
+  }
+
+  .telemetry-tabs-shell:has(.telemetry-card:last-child[aria-selected="true"]) .chart-card {
+    border-start-start-radius: var(--radius-md);
   }
 
   .chart-card__header {
@@ -526,6 +538,30 @@
 
   .info-popover__body {
     color: var(--text-secondary);
+  }
+
+  @media (max-width: 40rem) {
+    .market-grid {
+      grid-template-columns: 1fr;
+      gap: 0.625rem;
+      margin-block-end: 0.75rem;
+    }
+
+    .telemetry-card,
+    .telemetry-card[aria-selected="true"] {
+      margin-block-end: 0;
+      border-radius: var(--radius-md);
+      border-block-end: 1px solid var(--border-hairline);
+      padding-block-end: 1.25rem;
+    }
+
+    .telemetry-card[aria-selected="true"] {
+      border-color: var(--accent-primary);
+    }
+
+    .chart-card {
+      border-radius: var(--radius-md);
+    }
   }
 
   @media (pointer: coarse) {
