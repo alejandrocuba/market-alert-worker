@@ -42,14 +42,33 @@ export default {
       const action = url.searchParams.get("action");
 
       if (action === "sync_daily") {
+        if (request.method !== "POST") {
+          return Response.json(
+            { error: "Method Not Allowed" },
+            { status: 405, headers: { Allow: "POST" } },
+          );
+        }
         const result = await syncDailyState(env);
         return Response.json({ action: "sync_daily", ...result });
       }
 
       if (action === "check") {
+        if (request.method !== "POST") {
+          return Response.json(
+            { error: "Method Not Allowed" },
+            { status: 405, headers: { Allow: "POST" } },
+          );
+        }
         const force = url.searchParams.get("force") === "true";
         const result = await checkIntraday(env, { forceOutsideMarketHours: force });
         return Response.json({ action: "check", force, ...result });
+      }
+
+      if (request.method !== "GET") {
+        return Response.json(
+          { error: "Method Not Allowed" },
+          { status: 405, headers: { Allow: "GET" } },
+        );
       }
 
       const config = parseConfig(env);

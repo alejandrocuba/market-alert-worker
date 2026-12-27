@@ -10,13 +10,12 @@ import { CompositeMarketDataProvider, type MarketDataProvider } from "../provide
 import { evaluateTickerSignal } from "../stateMachine";
 import {
   getBaseline,
-  getHealthState,
   getTickerState,
-  putHealthState,
   putTickerState,
 } from "../storage";
 import { getNewYorkParts, isUsMarketOpenWindow } from "../time";
-import type { AlertCandidate, WorkerEnv } from "../types";
+import type { AlertCandidate, TickerState, WorkerEnv } from "../types";
+import { recordHealthOutcome } from "./health";
 
 export interface CheckIntradayOptions {
   forceOutsideMarketHours?: boolean;
@@ -84,7 +83,8 @@ export async function checkIntraday(
 
   const summaries: CheckTickerSummary[] = [];
   const pendingAlerts: AlertCandidate[] = [];
-  let hadProviderFailure = false;
+  const alertedNextStates: TickerState[] = [];
+  let hadFailure = false;
   let lastError: string | null = null;
 
   for (const symbol of config.tickers) {
@@ -153,10 +153,12 @@ export async function checkIntraday(
         config,
       });
 
-      await putTickerState(env.MARKET_ALERT_STATE, evaluation.nextState);
-
       if (evaluation.alert) {
+        // Defer persisting alerted state until ntfy delivery succeeds so outages do not swallow alerts.
         pendingAlerts.push(evaluation.alert);
+        alertedNextStates.push(evaluation.nextState);
+      } else {
+        await putTickerState(env.MARKET_ALERT_STATE, evaluation.nextState);
       }
 
       console.log(
@@ -182,7 +184,7 @@ export async function checkIntraday(
         dailyChangePct: Number(dailyChangePct.toFixed(2)),
       });
     } catch (error) {
-      hadProviderFailure = true;
+      hadFailure = true;
       lastError = error instanceof Error ? error.message : String(error);
       console.error(
         JSON.stringify({
@@ -198,45 +200,36 @@ export async function checkIntraday(
   let groupedAlertSent = false;
   if (pendingAlerts.length > 0) {
     const groupedPayload = formatGroupedMarketAlert(pendingAlerts);
-    groupedAlertSent = await sendNtfyNotification(config, groupedPayload, fetchFn);
-  }
-
-  let degradedAlertSent = false;
-  const health = await getHealthState(env.MARKET_ALERT_STATE);
-  if (hadProviderFailure) {
-    const nextFailures = health.consecutiveFailures + 1;
-    let lastDegradedAlertDate = health.lastDegradedAlertDate;
-
-    if (nextFailures >= config.healthFailureThreshold && lastDegradedAlertDate !== todayNyDate) {
-      const label = config.tickers.join("/");
-      degradedAlertSent = await sendNtfyNotification(
-        config,
-        {
-          title: `Monitor ${label} degradado: revisar API/logs`,
-          body: `Fallos consecutivos: ${nextFailures}. Último error: ${lastError ?? "desconocido"}`,
-          priority: "high",
-          tags: "wrench,warning",
-        },
-        fetchFn,
-      );
-      if (degradedAlertSent || !config.ntfyTopic) {
-        lastDegradedAlertDate = todayNyDate;
+    try {
+      groupedAlertSent = await sendNtfyNotification(config, groupedPayload, fetchFn);
+      if (groupedAlertSent || !config.ntfyTopic) {
+        for (const nextState of alertedNextStates) {
+          await putTickerState(env.MARKET_ALERT_STATE, nextState);
+        }
       }
+    } catch (error) {
+      hadFailure = true;
+      lastError = error instanceof Error ? error.message : String(error);
+      console.error(
+        JSON.stringify({
+          event: "ntfy_grouped_alert_failed",
+          symbols: pendingAlerts.map((a) => a.symbol),
+          error: lastError,
+        }),
+      );
     }
-
-    await putHealthState(env.MARKET_ALERT_STATE, {
-      consecutiveFailures: nextFailures,
-      lastFailureAt: new Date(nowMs).toISOString(),
-      lastError,
-      lastDegradedAlertDate,
-    });
-  } else if (health.consecutiveFailures > 0) {
-    await putHealthState(env.MARKET_ALERT_STATE, {
-      ...health,
-      consecutiveFailures: 0,
-      lastError: null,
-    });
   }
+
+  const degradedAlertSent = await recordHealthOutcome({
+    kv: env.MARKET_ALERT_STATE,
+    config,
+    hadFailure,
+    lastError,
+    todayNyDate,
+    nowMs,
+    job: "intraday",
+    fetchFn,
+  });
 
   return {
     skippedMarketClosed: false,
