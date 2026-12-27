@@ -58,15 +58,29 @@ curl -sS -X POST -H "Authorization: Bearer $TEST_SECRET" "https://<your-worker>.
 curl -sS -X POST -H "Authorization: Bearer $TEST_SECRET" "https://<your-worker>.workers.dev/?action=check&force=true"
 ```
 
-## Local Development
+## Local Development & Scripts
 
 ```bash
 pnpm install
-pnpm run typecheck
-pnpm test
-pnpm run test:coverage
-pnpm run dev
+pnpm run check          # Typecheck + tests with coverage
+pnpm run dev            # Test locally against live KV (with TEST_SECRET in .dev.vars)
+pnpm run dev:cron       # Simulate Cron Triggers locally (/__scheduled?cron=...)
+pnpm run logs           # Stream live production logs (wrangler tail)
+pnpm run secrets        # List secret names configured in Cloudflare (never values)
 ```
+
+| Script | Command | Purpose |
+|---|---|---|
+| `dev` | `wrangler dev` | Local HTTP testing against live KV (`remote: true`) |
+| `dev:cron` | `wrangler dev --test-scheduled` | Trigger scheduled crons locally via `/__scheduled` |
+| `logs` | `wrangler tail` | Stream live production logs |
+| `secrets` | `wrangler secret list` | Verify configured Cloudflare secret names |
+| `typecheck` | `tsc --noEmit` | Run strict TypeScript type-checking |
+| `test` | `vitest run` | Run unit & integration tests |
+| `test:coverage` | `vitest run --coverage` | Run tests with V8 coverage report |
+| `check` | `pnpm run typecheck && pnpm run test:coverage` | Full local verification suite |
+| `types` | `wrangler types` | Regenerate `worker-configuration.d.ts` after editing `wrangler.jsonc` |
+| `deploy` | `wrangler deploy` | Deploy the Worker to Cloudflare |
 
 CI (`.github/workflows/ci.yml`) runs `typecheck`, `test`, and `wrangler deploy --dry-run` on every push to `main` and pull request.
 
