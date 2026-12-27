@@ -48,6 +48,14 @@
     --accent-focus-dark: #f4f5f7;
     --accent-focus-light: #15171c;
 
+    /* Folder-tab panel tokens (darker active surface, neutral slate indicator) */
+    --bg-panel-active-dark: #0c0e13;
+    --bg-panel-active-light: #ffffff;
+    --bg-tab-inactive-dark: #1a1e28;
+    --bg-tab-inactive-light: #e9e7df;
+    --tab-active-accent-dark: #94a3b8;
+    --tab-active-accent-light: #334155;
+
     /* Semantic regime & trend tokens */
     --regime-normal-dark: #10b981;
     --regime-normal-light: #047857;
@@ -82,6 +90,9 @@
     --text-muted: var(--text-muted-dark);
     --accent-primary: var(--accent-primary-dark);
     --accent-focus: var(--accent-focus-dark);
+    --bg-panel-active: var(--bg-panel-active-dark);
+    --bg-tab-inactive: var(--bg-tab-inactive-dark);
+    --tab-active-accent: var(--tab-active-accent-dark);
     --regime-normal: var(--regime-normal-dark);
     --regime-normal-ink: var(--regime-normal-ink-dark);
     --regime-normal-bg: var(--regime-normal-bg-dark);
@@ -107,6 +118,9 @@
       --text-muted: var(--text-muted-light);
       --accent-primary: var(--accent-primary-light);
       --accent-focus: var(--accent-focus-light);
+      --bg-panel-active: var(--bg-panel-active-light);
+      --bg-tab-inactive: var(--bg-tab-inactive-light);
+      --tab-active-accent: var(--tab-active-accent-light);
       --regime-normal: var(--regime-normal-light);
       --regime-normal-ink: var(--regime-normal-ink-light);
       --regime-normal-bg: var(--regime-normal-bg-light);
@@ -133,6 +147,9 @@
       --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
       --accent-primary: light-dark(var(--accent-primary-light), var(--accent-primary-dark));
       --accent-focus: light-dark(var(--accent-focus-light), var(--accent-focus-dark));
+      --bg-panel-active: light-dark(var(--bg-panel-active-light), var(--bg-panel-active-dark));
+      --bg-tab-inactive: light-dark(var(--bg-tab-inactive-light), var(--bg-tab-inactive-dark));
+      --tab-active-accent: light-dark(var(--tab-active-accent-light), var(--tab-active-accent-dark));
       --regime-normal: light-dark(var(--regime-normal-light), var(--regime-normal-dark));
       --regime-normal-ink: light-dark(var(--regime-normal-ink-light), var(--regime-normal-ink-dark));
       --regime-normal-bg: light-dark(var(--regime-normal-bg-light), var(--regime-normal-bg-dark));
