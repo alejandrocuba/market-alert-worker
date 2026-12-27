@@ -2,7 +2,9 @@ import { parseConfig } from "../config";
 import { computeRollingHigh } from "../indicators";
 import { CompositeMarketDataProvider, type MarketDataProvider } from "../providers/marketData";
 import { getBaseline, putBaseline } from "../storage";
+import { getNewYorkParts } from "../time";
 import type { TickerBaseline, WorkerEnv } from "../types";
+import { recordHealthOutcome } from "./health";
 
 export interface SyncTickerResult {
   symbol: string;
@@ -26,12 +28,15 @@ export interface SyncDailyDeps {
 export async function syncDailyState(
   env: WorkerEnv,
   deps: SyncDailyDeps = {},
-): Promise<{ results: SyncTickerResult[] }> {
+): Promise<{ results: SyncTickerResult[]; degradedAlertSent: boolean }> {
   const config = parseConfig(env);
   const fetchFn = deps.fetchFn ?? fetch;
   const provider = deps.provider ?? new CompositeMarketDataProvider(config.marketApiKey, fetchFn);
-  const nowMs = deps.nowMs ?? (() => Date.now());
+  const nowMs = (deps.nowMs ?? (() => Date.now()))();
+  const todayNyDate = getNewYorkParts(nowMs).dateStr;
   const results: SyncTickerResult[] = [];
+  let hadFailure = false;
+  let lastError: string | null = null;
 
   for (const symbol of config.tickers) {
     try {
@@ -65,7 +70,7 @@ export async function syncDailyState(
         lastClose: latestBar.close,
         rollingHigh60,
         closes,
-        updatedAt: new Date(nowMs()).toISOString(),
+        updatedAt: new Date(nowMs).toISOString(),
       };
 
       await putBaseline(env.MARKET_ALERT_STATE, baseline);
@@ -88,21 +93,33 @@ export async function syncDailyState(
         barsCount: baseline.closes.length,
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      hadFailure = true;
+      lastError = error instanceof Error ? error.message : String(error);
       console.error(
         JSON.stringify({
           event: "daily_sync_error",
           symbol,
-          error: message,
+          error: lastError,
         }),
       );
       results.push({
         symbol,
         status: "error",
-        error: message,
+        error: lastError,
       });
     }
   }
 
-  return { results };
+  const degradedAlertSent = await recordHealthOutcome({
+    kv: env.MARKET_ALERT_STATE,
+    config,
+    hadFailure,
+    lastError,
+    todayNyDate,
+    nowMs,
+    job: "daily_sync",
+    fetchFn,
+  });
+
+  return { results, degradedAlertSent };
 }

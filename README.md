@@ -33,17 +33,17 @@ Non-sensitive thresholds and `TICKERS="VOO,VEU"` live in `wrangler.jsonc` under 
 
 ## Manual HTTP Endpoint
 
-Protected by `TEST_SECRET` via header-only authentication (`Authorization: Bearer <TEST_SECRET>` or `X-Test-Secret: <TEST_SECRET>`). Query-string secrets are rejected with `401`.
+Protected by `TEST_SECRET` via header-only authentication (`Authorization: Bearer <TEST_SECRET>` or `X-Test-Secret: <TEST_SECRET>`). Query-string secrets are rejected with `401`. `GET /` is read-only; mutating actions require `POST` (otherwise `405 Method Not Allowed`).
 
 ```bash
 # Inspect cached baselines, ticker states, and health state
 curl -sS -H "Authorization: Bearer $TEST_SECRET" https://<your-worker>.workers.dev/
 
 # Force daily baseline sync
-curl -sS -H "Authorization: Bearer $TEST_SECRET" "https://<your-worker>.workers.dev/?action=sync_daily"
+curl -sS -X POST -H "Authorization: Bearer $TEST_SECRET" "https://<your-worker>.workers.dev/?action=sync_daily"
 
 # Run intraday check (add &force=true outside NY market hours)
-curl -sS -H "Authorization: Bearer $TEST_SECRET" "https://<your-worker>.workers.dev/?action=check&force=true"
+curl -sS -X POST -H "Authorization: Bearer $TEST_SECRET" "https://<your-worker>.workers.dev/?action=check&force=true"
 ```
 
 ## Local Development
