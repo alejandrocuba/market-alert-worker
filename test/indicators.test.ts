@@ -3,6 +3,7 @@ import {
   computeDailyChangePct,
   computeDrawdownPct,
   computeRollingHigh,
+  computeSma,
   computeWilderRsi,
   isPriceAnomalous,
 } from "../src/indicators";
@@ -11,6 +12,14 @@ describe("indicators", () => {
   it("computes rolling high over the last 60 closes", () => {
     const closes = Array.from({ length: 80 }, (_, idx) => (idx < 20 ? 999 : 100 + idx));
     expect(computeRollingHigh(closes, 60)).toBe(179);
+  });
+
+  it("computes SMA(200) and returns null when insufficient history exists", () => {
+    const shortSeries = Array.from({ length: 199 }, () => 100);
+    expect(computeSma(shortSeries, 200)).toBeNull();
+
+    const longSeries = Array.from({ length: 260 }, (_, idx) => (idx < 60 ? 999 : 100));
+    expect(computeSma(longSeries, 200)).toBe(100);
   });
 
   it("computes Wilder RSI(14) accurately for flat, rising, and falling series", () => {

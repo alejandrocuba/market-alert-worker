@@ -28,6 +28,7 @@ function createEnv(kv: MemoryKV, overrides: Partial<WorkerEnv> = {}): WorkerEnv 
     WARN_DRAWDOWN_PCT: "-5",
     WARN_RSI_MAX: "35",
     EXTREME_RSI_MAX: "30",
+    EXTREME_DRAWDOWN_252_PCT: "-10",
     REARM_RSI_MIN: "45",
     REARM_MIN_BUSINESS_DAYS: "10",
     REARM_DROP_PCT: "2",
@@ -188,8 +189,8 @@ describe("worker integration", () => {
     expect(ntfyCalls).toHaveLength(1);
     expect(ntfyCalls[0].headers.Title).toBe("Alerta Mercado: VOO, VEU");
     expect(ntfyCalls[0].headers.Priority).toBe("urgent");
-    expect(ntfyCalls[0].body).toContain("VOO: -6.0% hoy | DD -6.0% | RSI 0.0");
-    expect(ntfyCalls[0].body).toContain("VEU: -6.0% hoy | DD -6.0% | RSI 0.0");
+    expect(ntfyCalls[0].body).toContain("VOO: -6.0% hoy | DD60 -6.0% | DD52w -6.0% | RSI 0.0 | SMA200: N/A");
+    expect(ntfyCalls[0].body).toContain("VEU: -6.0% hoy | DD60 -6.0% | DD52w -6.0% | RSI 0.0 | SMA200: N/A");
   });
 
   it("sends a single daily degraded alert after 3 consecutive provider failures and resets on recovery", async () => {
@@ -464,5 +465,47 @@ describe("worker integration", () => {
     expect(config.healthFailureThreshold).toBe(3);
     expect(config.extremeRsiMax).toBe(35);
     expect(config.ntfyBaseUrl).toBe("https://ntfy.sh");
+  });
+
+  it("computes SMA200 and triggers enriched OVERSOLD_EXTREME alert on DD52w <= -10%", async () => {
+    const kv = new MemoryKV();
+    const env = createEnv(kv);
+    const nowMs = Date.parse("2026-01-12T15:00:00Z");
+    const ntfyCalls: Array<{ headers: Record<string, string>; body: string }> = [];
+
+    const mockFetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      ntfyCalls.push({
+        headers: (init?.headers as Record<string, string>) ?? {},
+        body: String(init?.body ?? ""),
+      });
+      return new Response("ok", { status: 200 });
+    }) as typeof fetch;
+
+    // 260 days: early high of 100, then gently declining flat around 91 (SMA200 ~ 93)
+    const bars260 = (): DailyBar[] =>
+      Array.from({ length: 260 }, (_, i) => ({
+        date: new Date(Date.parse("2025-04-27T00:00:00Z") + i * 86_400_000).toISOString().slice(0, 10),
+        close: i < 20 ? 100 : 90,
+      }));
+
+    const provider: MarketDataProvider = {
+      async fetchDailyCloses() {
+        return bars260();
+      },
+      async fetchIntradayQuote(symbol): Promise<IntradayQuote> {
+        // 89 vs rollingHigh252=100 => DD52w = -11.0%, RSI ~ 0..50, SMA200 = 90 => ABAJO
+        return { symbol, price: 89, quoteTimeMs: nowMs - 60_000, provider: "yahoo" };
+      },
+    };
+
+    const syncRes = await syncDailyState(env, { provider, nowMs: () => nowMs });
+    expect(syncRes.results[0].rollingHigh252).toBe(100);
+    expect(syncRes.results[0].sma200).toBe(90);
+
+    const checkRes = await checkIntraday(env, {}, { provider, nowMs: () => nowMs, fetchFn: mockFetch });
+    expect(checkRes.groupedAlertSent).toBe(true);
+    expect(ntfyCalls[0].headers.Priority).toBe("urgent");
+    expect(ntfyCalls[0].body).toContain("DD52w -11.0%");
+    expect(ntfyCalls[0].body).toContain("SMA200: ABAJO");
   });
 });

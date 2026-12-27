@@ -54,7 +54,7 @@ export class TwelveDataProvider implements MarketDataProvider {
     this.doFetch = (input, init) => fetchFn(input, init);
   }
 
-  async fetchDailyCloses(symbol: string, limit = 100): Promise<DailyBar[]> {
+  async fetchDailyCloses(symbol: string, limit = 260): Promise<DailyBar[]> {
     const url = new URL("https://api.twelvedata.com/time_series");
     url.searchParams.set("symbol", symbol);
     url.searchParams.set("interval", "1day");
@@ -132,8 +132,8 @@ export class YahooFinanceProvider implements MarketDataProvider {
     this.doFetch = (input, init) => fetchFn(input, init);
   }
 
-  async fetchDailyCloses(symbol: string, limit = 100): Promise<DailyBar[]> {
-    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=6mo&interval=1d`;
+  async fetchDailyCloses(symbol: string, limit = 260): Promise<DailyBar[]> {
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=2y&interval=1d`;
     const response = await this.doFetch(url, {
       headers: { "User-Agent": "market-alert-worker/1.0" },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -221,7 +221,7 @@ export class CompositeMarketDataProvider implements MarketDataProvider {
     this.fallback = new YahooFinanceProvider(fetchFn);
   }
 
-  async fetchDailyCloses(symbol: string, limit = 100): Promise<DailyBar[]> {
+  async fetchDailyCloses(symbol: string, limit = 260): Promise<DailyBar[]> {
     if (this.primary) {
       try {
         return await this.primary.fetchDailyCloses(symbol, limit);

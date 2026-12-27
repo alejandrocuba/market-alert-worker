@@ -13,7 +13,9 @@ describe("stateMachine", () => {
       price: 475,
       dailyChangePct: -1.8,
       drawdownPct: -5.4,
+      drawdown252Pct: -7.1,
       rsi14: 33.1,
+      sma200Trend: "ARRIBA",
       nowMs: Date.parse("2026-01-12T15:00:00Z"),
       todayNyDate: "2026-01-12",
       currentState: createDefaultTickerState("VOO"),
@@ -42,7 +44,9 @@ describe("stateMachine", () => {
       price: 465,
       dailyChangePct: -2.1,
       drawdownPct: -7.0,
+      drawdown252Pct: -8.0,
       rsi14: 28.5,
+      sma200Trend: "ABAJO",
       nowMs: firstTs + 15 * 60_000,
       todayNyDate: "2026-01-12",
       currentState: warnState,
@@ -56,7 +60,9 @@ describe("stateMachine", () => {
       price: 465,
       dailyChangePct: -2.1,
       drawdownPct: -7.0,
+      drawdown252Pct: -8.0,
       rsi14: 28.5,
+      sma200Trend: "ABAJO",
       nowMs: firstTs + 31 * 60_000,
       todayNyDate: "2026-01-12",
       currentState: warnState,
@@ -81,7 +87,9 @@ describe("stateMachine", () => {
       price: 62,
       dailyChangePct: 1.2,
       drawdownPct: -2.0,
+      drawdown252Pct: -4.0,
       rsi14: 46.0,
+      sma200Trend: "ARRIBA",
       nowMs: Date.parse("2026-01-13T15:00:00Z"),
       todayNyDate: "2026-01-13",
       currentState: warnState,
@@ -107,7 +115,9 @@ describe("stateMachine", () => {
       price: 495,
       dailyChangePct: -1.0,
       drawdownPct: -6.0,
+      drawdown252Pct: -6.0,
       rsi14: 34.0,
+      sma200Trend: "ABAJO",
       nowMs: Date.parse("2026-01-19T15:00:00Z"),
       todayNyDate: "2026-01-19",
       currentState: warnState,
@@ -121,7 +131,9 @@ describe("stateMachine", () => {
       price: 489,
       dailyChangePct: -2.2,
       drawdownPct: -7.0,
+      drawdown252Pct: -7.0,
       rsi14: 34.0,
+      sma200Trend: "ABAJO",
       nowMs: Date.parse("2026-01-19T15:00:00Z"),
       todayNyDate: "2026-01-19",
       currentState: warnState,
@@ -129,5 +141,27 @@ describe("stateMachine", () => {
     });
     expect(deeper.alert).not.toBeNull();
     expect(deeper.alert?.reason).toBe("hybrid_rearm_deeper_drop");
+  });
+
+  it("triggers OVERSOLD_EXTREME on gradual 52-week drawdown <= -10% even when RSI > 30", () => {
+    const result = evaluateTickerSignal({
+      symbol: "VEU",
+      price: 72,
+      dailyChangePct: -0.9,
+      drawdownPct: -6.2,
+      drawdown252Pct: -10.5,
+      rsi14: 41.0,
+      sma200Trend: "ABAJO",
+      nowMs: Date.parse("2026-01-12T15:00:00Z"),
+      todayNyDate: "2026-01-12",
+      currentState: createDefaultTickerState("VEU"),
+      config: baseConfig,
+    });
+
+    expect(result.alert).not.toBeNull();
+    expect(result.alert?.regime).toBe("OVERSOLD_EXTREME");
+    expect(result.alert?.priority).toBe("urgent");
+    expect(result.alert?.drawdown252Pct).toBe(-10.5);
+    expect(result.alert?.sma200Trend).toBe("ABAJO");
   });
 });
