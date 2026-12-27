@@ -7,9 +7,9 @@ import type { AppStore, ChartTimeframe } from "../state/store";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const TIMEFRAME_BARS: Record<ChartTimeframe, number> = {
-  "3M": 63,
   "6M": 126,
   "1Y": 252,
+  "5Y": 1260,
 };
 
 function svgEl<K extends keyof SVGElementTagNameMap>(
@@ -47,7 +47,7 @@ export function mountOversoldChart(options: {
 
   function renderTimeframes(active: ChartTimeframe): void {
     if (!timeframeEl) return;
-    const choices: ChartTimeframe[] = ["3M", "6M", "1Y"];
+    const choices: ChartTimeframe[] = ["6M", "1Y", "5Y"];
     const buttons = choices.map((tf) => {
       const btn = document.createElement("button");
       btn.type = "button";

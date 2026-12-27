@@ -117,8 +117,9 @@ describe("selectable market cards & expanded 2-pane chart", () => {
     expect(document.getElementById("chart-legend")!.textContent).toContain("Close Price");
     const tfButtons = Array.from(document.querySelectorAll("#chart-timeframe button"));
     expect(tfButtons).toHaveLength(3);
+    expect(tfButtons.map((b) => b.textContent)).toEqual(["6M", "1Y", "5Y"]);
     (tfButtons[2] as HTMLButtonElement).click();
-    expect(store.getState().timeframe).toBe("1Y");
+    expect(store.getState().timeframe).toBe("5Y");
 
     chart.destroy();
   });

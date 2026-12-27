@@ -1,7 +1,7 @@
 import type { SnapshotV1 } from "@market-alerts/core";
 
 export type ThemeMode = "dark" | "light";
-export type ChartTimeframe = "3M" | "6M" | "1Y";
+export type ChartTimeframe = "6M" | "1Y" | "5Y";
 
 export interface AppState {
   theme: ThemeMode;

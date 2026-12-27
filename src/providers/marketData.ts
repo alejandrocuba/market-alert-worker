@@ -133,7 +133,8 @@ export class YahooFinanceProvider implements MarketDataProvider {
   }
 
   async fetchDailyCloses(symbol: string, limit = 260): Promise<DailyBar[]> {
-    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=2y&interval=1d`;
+    const range = limit > 500 ? "10y" : "2y";
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=1d`;
     const response = await this.doFetch(url, {
       headers: { "User-Agent": "market-alert-worker/1.0" },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

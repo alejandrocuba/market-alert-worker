@@ -22,7 +22,7 @@ async function main(): Promise<void> {
 
   const tickers: TickerSnapshot[] = [];
   for (const etf of TRACKED_ETFS) {
-    const bars = await provider.fetchDailyCloses(etf.symbol, 260);
+    const bars = await provider.fetchDailyCloses(etf.symbol, 1500);
     tickers.push(
       buildTickerSnapshot({
         symbol: etf.symbol,
