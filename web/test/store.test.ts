@@ -5,12 +5,12 @@ describe("web app store", () => {
   it("tracks selectedSymbol and timeframe updates", () => {
     const store = createStore("dark");
     expect(store.getState().selectedSymbol).toBe("VOO");
-    expect(store.getState().timeframe).toBe("6M");
+    expect(store.getState().timeframe).toBe("1Y");
 
     store.setSelectedSymbol("VEU");
     expect(store.getState().selectedSymbol).toBe("VEU");
 
-    store.setTimeframe("1Y");
-    expect(store.getState().timeframe).toBe("1Y");
+    store.setTimeframe("5Y");
+    expect(store.getState().timeframe).toBe("5Y");
   });
 });
