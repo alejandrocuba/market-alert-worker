@@ -241,8 +241,9 @@ describe("worker integration", () => {
 
   it("falls back from Twelve Data to Yahoo Finance on error", async () => {
     const mockFetch = (async (input: RequestInfo | URL) => {
-      const url = String(input);
-      if (url.includes("twelvedata.com")) {
+      const parsedUrl = input instanceof URL ? input : new URL(String(input));
+      const host = parsedUrl.hostname;
+      if (host === "twelvedata.com" || host.endsWith(".twelvedata.com")) {
         return new Response("rate limited", { status: 429 });
       }
       return Response.json({
