@@ -1,5 +1,12 @@
 # Market Alert Worker
 
+[![CI](https://github.com/alejandrocuba/market-alert-worker/actions/workflows/ci.yml/badge.svg)](https://github.com/alejandrocuba/market-alert-worker/actions/workflows/ci.yml)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflareworkers&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-4.x-6E9F18?logo=vitest&logoColor=white)
+[![Dependabot](https://img.shields.io/badge/Dependabot-enabled-025E8C?logo=dependabot&logoColor=white)](https://github.com/alejandrocuba/market-alert-worker/security/dependabot)
+![Last Commit](https://img.shields.io/github/last-commit/alejandrocuba/market-alert-worker)
+
 Cloudflare Worker that monitors `VOO` and `VEU` using a two-cron architecture, in-memory Wilder `RSI(14)` and 60-day drawdown recalculation over cached daily closes, and grouped `ntfy` push notifications.
 
 ## Architecture
