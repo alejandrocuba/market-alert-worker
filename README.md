@@ -12,7 +12,7 @@ Cloudflare Worker that monitors `VOO` and `VEU` using a two-cron architecture, i
 ## Architecture
 
 - **Daily Baseline Sync (`0 22 * * 1-5` UTC):** Fetches ~100 consolidated daily closes per ticker, computes `rollingHigh60`, and stores `baseline:${symbol}` in Cloudflare KV (`MARKET_ALERT_STATE`). Skips writes when `lastBarDate` is unchanged.
-- **Intraday Check (`*/15 14-21 * * 1-5` UTC):** Gates on `America/New_York` market hours (`09:30–16:00`, Mon–Fri). Fetches only the current quote, exits silently (`market_closed_or_stale`) if the quote is older than 30 minutes, appends the live price to the cached daily closes in memory, and recalculates `RSI(14)` and `drawdownPct` from scratch.
+- **Intraday Check (`*/15 13-21 * * 1-5` UTC):** Gates on `America/New_York` market hours (`09:30–16:00`, Mon–Fri; starts at `13:00 UTC` to cover `09:30 EDT`). Fetches only the current quote, exits silently (`market_closed_or_stale`) if the quote is older than 30 minutes, appends the live price (or replaces today's bar if already synced) in memory, and recalculates `RSI(14)` and `drawdownPct` from scratch.
 - **Market Data Providers:** Uses **Twelve Data** as primary when `MARKET_API_KEY` is configured (sent via `Authorization: apikey <key>` header) and automatically falls back to **Yahoo Finance**.
 - **Grouped Notifications & Safety Nets:**
   - Groups multiple triggered tickers in a single run into one `ntfy` notification using the highest priority (`urgent` over `high`).

@@ -6,10 +6,15 @@ import { getBaseline, getHealthState, getTickerState } from "./storage";
 import type { WorkerEnv } from "./types";
 
 const DAILY_CRON = "0 22 * * 1-5";
-const INTRADAY_CRON = "*/15 14-21 * * 1-5";
+// Starts at 13:00 UTC to cover 09:30 EDT (13:30 UTC); DST window is enforced by isUsMarketOpenWindow.
+const INTRADAY_CRON = "*/15 13-21 * * 1-5";
 
 export default {
-  async scheduled(controller: ScheduledController, env: WorkerEnv, _ctx: ExecutionContext): Promise<void> {
+  async scheduled(
+    controller: ScheduledController,
+    env: WorkerEnv,
+    _ctx: ExecutionContext,
+  ): Promise<void> {
     console.log(
       JSON.stringify({
         event: "cron_triggered",
@@ -18,17 +23,28 @@ export default {
       }),
     );
 
-    if (controller.cron === DAILY_CRON) {
-      await syncDailyState(env);
-      return;
-    }
+    try {
+      if (controller.cron === DAILY_CRON) {
+        await syncDailyState(env);
+        return;
+      }
 
-    if (controller.cron === INTRADAY_CRON) {
-      await checkIntraday(env);
-      return;
-    }
+      if (controller.cron === INTRADAY_CRON) {
+        await checkIntraday(env);
+        return;
+      }
 
-    console.warn(JSON.stringify({ event: "unknown_cron", cron: controller.cron }));
+      console.warn(JSON.stringify({ event: "unknown_cron", cron: controller.cron }));
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          event: "scheduled_unhandled_error",
+          cron: controller.cron,
+          error: error instanceof Error ? error.message : String(error),
+        }),
+      );
+      throw error;
+    }
   },
 
   async fetch(request: Request, env: WorkerEnv, _ctx: ExecutionContext): Promise<Response> {
@@ -72,17 +88,21 @@ export default {
       }
 
       const config = parseConfig(env);
-      const [baselines, states, health] = await Promise.all([
+      const [baselines, states, intradayHealth, dailySyncHealth] = await Promise.all([
         Promise.all(config.tickers.map((symbol) => getBaseline(env.MARKET_ALERT_STATE, symbol))),
         Promise.all(config.tickers.map((symbol) => getTickerState(env.MARKET_ALERT_STATE, symbol))),
-        getHealthState(env.MARKET_ALERT_STATE),
+        getHealthState(env.MARKET_ALERT_STATE, "intraday"),
+        getHealthState(env.MARKET_ALERT_STATE, "daily_sync"),
       ]);
 
       return Response.json({
         tickers: config.tickers,
         baselines,
         states,
-        health,
+        health: {
+          intraday: intradayHealth,
+          daily_sync: dailySyncHealth,
+        },
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -90,4 +110,4 @@ export default {
       return Response.json({ error: "Internal server error" }, { status: 500 });
     }
   },
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<WorkerEnv>;

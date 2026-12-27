@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { checkIntraday } from "../src/jobs/checkIntraday";
 import { syncDailyState } from "../src/jobs/syncDailyState";
+import { sendNtfyNotification } from "../src/ntfy";
+import { parseConfig } from "../src/config";
 import { CompositeMarketDataProvider, type MarketDataProvider } from "../src/providers/marketData";
 import type { DailyBar, IntradayQuote, WorkerEnv } from "../src/types";
 
@@ -53,6 +55,15 @@ function makeDailyBars(startPrice: number, count = 100, lastDate = "2026-01-09")
 }
 
 describe("worker integration", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
   it("syncDailyState is idempotent when lastBarDate matches KV", async () => {
     const kv = new MemoryKV();
     const env = createEnv(kv);
@@ -223,7 +234,7 @@ describe("worker integration", () => {
     // Recovery resets consecutiveFailures
     shouldFail = false;
     await checkIntraday(env, {}, { provider, nowMs: () => nowMs + 240_000, fetchFn: mockFetch });
-    const healthRaw = await kv.get("health:state");
+    const healthRaw = await kv.get("health:state:intraday");
     expect(JSON.parse(healthRaw!).consecutiveFailures).toBe(0);
   });
 
@@ -348,11 +359,11 @@ describe("worker integration", () => {
     expect(await kv.get("state:VOO")).toBeNull();
     expect(await kv.get("state:VEU")).toBeNull();
 
-    const health = JSON.parse((await kv.get("health:state"))!);
+    const health = JSON.parse((await kv.get("health:state:intraday"))!);
     expect(health.consecutiveFailures).toBe(1);
   });
 
-  it("tracks daily sync failures in health state and sends one degraded alert at threshold", async () => {
+  it("tracks daily sync failures in isolated health state and persists failures even if ntfy fails", async () => {
     const kv = new MemoryKV();
     const env = createEnv(kv);
     const nowMs = Date.parse("2026-01-12T22:05:00Z");
@@ -372,8 +383,8 @@ describe("worker integration", () => {
         if (shouldFail) throw new Error("Daily API 503");
         return makeDailyBars(500);
       },
-      async fetchIntradayQuote() {
-        throw new Error("unused");
+      async fetchIntradayQuote(symbol): Promise<IntradayQuote> {
+        return { symbol, price: 480, quoteTimeMs: nowMs - 60_000, provider: "yahoo" };
       },
     };
 
@@ -381,14 +392,77 @@ describe("worker integration", () => {
     await syncDailyState(env, { provider, nowMs: () => nowMs + 60_000, fetchFn: mockFetch });
     expect(ntfyCalls).toHaveLength(0);
 
-    const third = await syncDailyState(env, { provider, nowMs: () => nowMs + 120_000, fetchFn: mockFetch });
-    expect(third.degradedAlertSent).toBe(true);
+    // A successful intraday check does NOT reset daily_sync failures (isolated keys).
+    await checkIntraday(env, { forceOutsideMarketHours: true }, { provider, nowMs: () => nowMs + 90_000, fetchFn: mockFetch });
+    const dailyAfterIntraday = JSON.parse((await kv.get("health:state:daily_sync"))!);
+    expect(dailyAfterIntraday.consecutiveFailures).toBe(2);
+
+    // 3rd consecutive failure with failing ntfy STILL persists consecutiveFailures=3 and does not throw.
+    const failingFetch = (async () => new Response("ntfy down", { status: 500 })) as typeof fetch;
+    const thirdFailedNtfy = await syncDailyState(env, { provider, nowMs: () => nowMs + 120_000, fetchFn: failingFetch });
+    expect(thirdFailedNtfy.degradedAlertSent).toBe(false);
+    expect(JSON.parse((await kv.get("health:state:daily_sync"))!).consecutiveFailures).toBe(3);
+
+    // Next attempt with working ntfy sends the degraded alert because lastDegradedAlertDate stayed null.
+    const fourth = await syncDailyState(env, { provider, nowMs: () => nowMs + 150_000, fetchFn: mockFetch });
+    expect(fourth.degradedAlertSent).toBe(true);
     expect(ntfyCalls).toHaveLength(1);
     expect(ntfyCalls[0].body).toContain("sync diario");
 
     shouldFail = false;
     await syncDailyState(env, { provider, nowMs: () => nowMs + 180_000, fetchFn: mockFetch });
-    const health = JSON.parse((await kv.get("health:state"))!);
+    const health = JSON.parse((await kv.get("health:state:daily_sync"))!);
     expect(health.consecutiveFailures).toBe(0);
+  });
+
+  it("sanitizes private NTFY_TOPIC from network errors", async () => {
+    const kv = new MemoryKV();
+    const config = parseConfig(createEnv(kv, { NTFY_TOPIC: "ultra-secret-topic-xyz" }));
+    const networkFail = (async () => {
+      throw new Error("connect failed https://ntfy.sh/ultra-secret-topic-xyz");
+    }) as typeof fetch;
+
+    await expect(
+      sendNtfyNotification(config, { title: "Test", body: "Body", priority: "high" }, networkFail),
+    ).rejects.toSatisfy((err: Error) => !err.message.includes("ultra-secret-topic-xyz") && err.message.includes("[REDACTED]"));
+  });
+
+  it("replaces last close instead of double-counting when baseline.lastBarDate matches quote date", async () => {
+    const kv = new MemoryKV();
+    const env = createEnv(kv);
+    const nowMs = Date.parse("2026-01-09T20:00:00Z"); // same NY date as last bar (2026-01-09)
+    const flatBars = (val: number): DailyBar[] =>
+      Array.from({ length: 100 }, (_, i) => ({
+        date: new Date(Date.parse("2025-10-02T00:00:00Z") + i * 86_400_000).toISOString().slice(0, 10),
+        close: val,
+      }));
+
+    const provider: MarketDataProvider = {
+      async fetchDailyCloses() {
+        return flatBars(100);
+      },
+      async fetchIntradayQuote(symbol): Promise<IntradayQuote> {
+        return { symbol, price: 100, quoteTimeMs: nowMs - 60_000, provider: "yahoo" };
+      },
+    };
+
+    await syncDailyState(env, { provider, nowMs: () => nowMs });
+    const res = await checkIntraday(env, {}, { provider, nowMs: () => nowMs });
+    expect(res.tickers.every((t) => t.status === "evaluated" && t.dailyChangePct === 0)).toBe(true);
+  });
+
+  it("validates invalid thresholds and non-HTTPS NTFY_BASE_URL in parseConfig", () => {
+    const kv = new MemoryKV();
+    const config = parseConfig(
+      createEnv(kv, {
+        HEALTH_FAILURE_THRESHOLD: "-1",
+        EXTREME_RSI_MAX: "50",
+        WARN_RSI_MAX: "35",
+        NTFY_BASE_URL: "http://evil.example.com",
+      } as unknown as Partial<WorkerEnv>),
+    );
+    expect(config.healthFailureThreshold).toBe(3);
+    expect(config.extremeRsiMax).toBe(35);
+    expect(config.ntfyBaseUrl).toBe("https://ntfy.sh");
   });
 });
