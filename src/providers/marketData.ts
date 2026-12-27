@@ -44,10 +44,15 @@ interface YahooChartResponse {
  * Primary market data provider backed by Twelve Data REST API.
  */
 export class TwelveDataProvider implements MarketDataProvider {
+  private readonly doFetch: typeof fetch;
+
   constructor(
     private readonly apiKey: string,
-    private readonly fetchFn: typeof fetch = fetch,
-  ) {}
+    fetchFn: typeof fetch = fetch,
+  ) {
+    // Wrap fetchFn so `this` is never bound to the class instance in Cloudflare workerd.
+    this.doFetch = (input, init) => fetchFn(input, init);
+  }
 
   async fetchDailyCloses(symbol: string, limit = 100): Promise<DailyBar[]> {
     const url = new URL("https://api.twelvedata.com/time_series");
@@ -55,7 +60,7 @@ export class TwelveDataProvider implements MarketDataProvider {
     url.searchParams.set("interval", "1day");
     url.searchParams.set("outputsize", String(limit));
 
-    const response = await this.fetchFn(url.toString(), {
+    const response = await this.doFetch(url.toString(), {
       headers: { Authorization: `apikey ${this.apiKey}` },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
@@ -88,7 +93,7 @@ export class TwelveDataProvider implements MarketDataProvider {
     const url = new URL("https://api.twelvedata.com/quote");
     url.searchParams.set("symbol", symbol);
 
-    const response = await this.fetchFn(url.toString(), {
+    const response = await this.doFetch(url.toString(), {
       headers: { Authorization: `apikey ${this.apiKey}` },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
@@ -120,11 +125,16 @@ export class TwelveDataProvider implements MarketDataProvider {
  * Fallback market data provider backed by Yahoo Finance chart API.
  */
 export class YahooFinanceProvider implements MarketDataProvider {
-  constructor(private readonly fetchFn: typeof fetch = fetch) {}
+  private readonly doFetch: typeof fetch;
+
+  constructor(fetchFn: typeof fetch = fetch) {
+    // Wrap fetchFn so `this` is never bound to the class instance in Cloudflare workerd.
+    this.doFetch = (input, init) => fetchFn(input, init);
+  }
 
   async fetchDailyCloses(symbol: string, limit = 100): Promise<DailyBar[]> {
     const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=6mo&interval=1d`;
-    const response = await this.fetchFn(url, {
+    const response = await this.doFetch(url, {
       headers: { "User-Agent": "market-alert-worker/1.0" },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
@@ -163,7 +173,7 @@ export class YahooFinanceProvider implements MarketDataProvider {
 
   async fetchIntradayQuote(symbol: string): Promise<IntradayQuote> {
     const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1d&interval=1d`;
-    const response = await this.fetchFn(url, {
+    const response = await this.doFetch(url, {
       headers: { "User-Agent": "market-alert-worker/1.0" },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });

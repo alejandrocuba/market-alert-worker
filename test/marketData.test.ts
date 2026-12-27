@@ -89,4 +89,31 @@ describe("YahooFinanceProvider", () => {
       "missing meta",
     );
   });
+
+  it("does not bind `this` to provider instance when calling fetch (workerd compatibility)", async () => {
+    let tdThis: unknown = "unset";
+    let yahooThis: unknown = "unset";
+
+    const tdFetch = function (this: unknown) {
+      tdThis = this;
+      return Promise.resolve(Response.json({ close: "500.00", timestamp: 1768230000 }));
+    } as typeof fetch;
+
+    const yahooFetch = function (this: unknown) {
+      yahooThis = this;
+      return Promise.resolve(
+        Response.json({
+          chart: { result: [{ meta: { regularMarketPrice: 500, regularMarketTime: 1768230000 } }] },
+        }),
+      );
+    } as typeof fetch;
+
+    const td = new TwelveDataProvider("key", tdFetch);
+    const yahoo = new YahooFinanceProvider(yahooFetch);
+    await td.fetchIntradayQuote("VOO");
+    await yahoo.fetchIntradayQuote("VOO");
+
+    expect(tdThis).not.toBe(td);
+    expect(yahooThis).not.toBe(yahoo);
+  });
 });
