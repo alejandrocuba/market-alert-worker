@@ -39,3 +39,6 @@ jobs:
 
       - name: Run tests
         run: pnpm test
+
+      - name: Validate Worker bundle (dry run)
+        run: pnpm exec wrangler deploy --dry-run

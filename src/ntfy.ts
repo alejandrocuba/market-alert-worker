@@ -62,12 +62,20 @@ export async function sendNtfyNotification(
     headers.Tags = payload.tags;
   }
 
-  const response = await fetchFn(url, {
-    method: "POST",
-    headers,
-    body: payload.body,
-    signal: AbortSignal.timeout(10_000),
-  });
+  let response: Response;
+  try {
+    response = await fetchFn(url, {
+      method: "POST",
+      headers,
+      body: payload.body,
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch (error) {
+    // Sanitize network errors so the private ntfy topic in `url` never leaks to logs.
+    const rawMessage = error instanceof Error ? error.message : "network error";
+    const sanitized = rawMessage.split(config.ntfyTopic).join("[REDACTED]").split(encodeURIComponent(config.ntfyTopic)).join("[REDACTED]");
+    throw new Error(`ntfy request failed while sending "${payload.title}": ${sanitized}`);
+  }
 
   if (!response.ok) {
     throw new Error(`ntfy HTTP ${response.status} while sending "${payload.title}"`);

@@ -1,6 +1,10 @@
 import type { HealthState, TickerBaseline, TickerState } from "./types";
 
-export const HEALTH_STATE_KEY = "health:state";
+export type HealthJob = "intraday" | "daily_sync";
+
+export function healthStateKey(job: HealthJob): string {
+  return `health:state:${job}`;
+}
 
 export function baselineKey(symbol: string): string {
   return `baseline:${symbol}`;
@@ -58,11 +62,15 @@ export async function putTickerState(kv: KVNamespace, state: TickerState): Promi
   await kv.put(stateKey(state.symbol), JSON.stringify(state));
 }
 
-export async function getHealthState(kv: KVNamespace): Promise<HealthState> {
-  const existing = await readJson<HealthState>(kv, HEALTH_STATE_KEY);
+export async function getHealthState(kv: KVNamespace, job: HealthJob): Promise<HealthState> {
+  const existing = await readJson<HealthState>(kv, healthStateKey(job));
   return existing ?? createDefaultHealthState();
 }
 
-export async function putHealthState(kv: KVNamespace, state: HealthState): Promise<void> {
-  await kv.put(HEALTH_STATE_KEY, JSON.stringify(state));
+export async function putHealthState(
+  kv: KVNamespace,
+  job: HealthJob,
+  state: HealthState,
+): Promise<void> {
+  await kv.put(healthStateKey(job), JSON.stringify(state));
 }

@@ -1,45 +1,51 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "market-alert-worker",
-  "main": "src/index.ts",
-  "compatibility_date": "2026-12-26",
-  "compatibility_flags": ["nodejs_compat"],
-  "observability": {
-    "enabled": true,
-    "logs": {
-      "enabled": true,
-      "head_sampling_rate": 1
-    },
-    "traces": {
-      "enabled": true,
-      "head_sampling_rate": 0.1
-    }
-  },
-  "triggers": {
-    "crons": ["0 22 * * 1-5", "*/15 14-21 * * 1-5"]
-  },
-  "kv_namespaces": [
-    {
-      "binding": "MARKET_ALERT_STATE",
-      "id": "REPLACE_WITH_KV_NAMESPACE_ID"
-    }
-  ],
-  "vars": {
-    "TICKERS": "VOO,VEU",
-    "WARN_DRAWDOWN_PCT": "-5",
-    "WARN_RSI_MAX": "35",
-    "EXTREME_RSI_MAX": "30",
-    "REARM_RSI_MIN": "45",
-    "REARM_MIN_BUSINESS_DAYS": "10",
-    "REARM_DROP_PCT": "2",
-    "COOLDOWN_MINUTES": "30",
-    "STALE_QUOTE_MINUTES": "30",
-    "SANITY_MAX_MOVE_PCT": "15",
-    "HEALTH_FAILURE_THRESHOLD": "3",
-    "NTFY_BASE_URL": "https://ntfy.sh"
-  }
-  // Secrets (set via `wrangler secret put <NAME>`):
-  // - NTFY_TOPIC: Private ntfy topic name
-  // - MARKET_API_KEY: Twelve Data API key (optional; falls back to Yahoo Finance if unset)
-  // - TEST_SECRET: Secret token protecting the manual HTTP endpoint
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "market-alert-worker",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-26",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"observability": {
+		"enabled": true,
+		"logs": {
+			"enabled": true,
+			"head_sampling_rate": 1
+		},
+		"traces": {
+			"enabled": true,
+			"head_sampling_rate": 0.1
+		}
+	},
+	"triggers": {
+		"crons": [
+			"0 22 * * 1-5",
+			"*/15 13-21 * * 1-5"
+		]
+	},
+	"kv_namespaces": [
+		{
+			"binding": "MARKET_ALERT_STATE",
+			"id": "bdabf07d653e4bdb88e043a0e330753f",
+			"remote": true
+		}
+	],
+	"vars": {
+		"TICKERS": "VOO,VEU",
+		"WARN_DRAWDOWN_PCT": "-5",
+		"WARN_RSI_MAX": "35",
+		"EXTREME_RSI_MAX": "30",
+		"REARM_RSI_MIN": "45",
+		"REARM_MIN_BUSINESS_DAYS": "10",
+		"REARM_DROP_PCT": "2",
+		"COOLDOWN_MINUTES": "30",
+		"STALE_QUOTE_MINUTES": "30",
+		"SANITY_MAX_MOVE_PCT": "15",
+		"HEALTH_FAILURE_THRESHOLD": "3",
+		"NTFY_BASE_URL": "https://ntfy.sh"
+	}
+	// Secrets (set via `wrangler secret put <NAME>`):
+	// - NTFY_TOPIC: Private ntfy topic name
+	// - MARKET_API_KEY: Twelve Data API key (optional; falls back to Yahoo Finance if unset)
+	// - TEST_SECRET: Secret token protecting the manual HTTP endpoint
 }

@@ -91,6 +91,8 @@ export async function checkIntraday(
     try {
       const baseline = await getBaseline(env.MARKET_ALERT_STATE, symbol);
       if (!baseline) {
+        hadFailure = true;
+        lastError = `Missing baseline for ${symbol}`;
         console.warn(JSON.stringify({ event: "missing_baseline", symbol }));
         summaries.push({ symbol, status: "missing_baseline" });
         continue;
@@ -120,22 +122,38 @@ export async function checkIntraday(
             lastClose: baseline.lastClose,
           }),
         );
-        await sendNtfyNotification(
-          config,
-          {
-            title: `Posible anomalía de datos en ${symbol}`,
-            body: `${symbol}: precio ${quote.price} vs cierre previo ${baseline.lastClose} (> ${config.sanityMaxMovePct}%). Alerta de mercado abortada.`,
-            priority: "high",
-            tags: "warning,rotating_light",
-          },
-          fetchFn,
-        );
+        try {
+          await sendNtfyNotification(
+            config,
+            {
+              title: `Posible anomalía de datos en ${symbol}`,
+              body: `${symbol}: precio ${quote.price} vs cierre previo ${baseline.lastClose} (> ${config.sanityMaxMovePct}%). Alerta de mercado abortada.`,
+              priority: "high",
+              tags: "warning,rotating_light",
+            },
+            fetchFn,
+          );
+        } catch (notifyError) {
+          hadFailure = true;
+          lastError = notifyError instanceof Error ? notifyError.message : String(notifyError);
+          console.error(
+            JSON.stringify({
+              event: "ntfy_anomaly_alert_failed",
+              symbol,
+              error: lastError,
+            }),
+          );
+        }
         summaries.push({ symbol, status: "anomaly_aborted", price: quote.price });
         continue;
       }
 
-      // Append live intraday price in memory without mutating KV baseline.
-      const seriesWithLivePrice = [...baseline.closes, quote.price];
+      // Append live intraday price in memory (or replace today's bar if baseline is already for quoteNyDate).
+      const quoteNyDate = getNewYorkParts(quote.quoteTimeMs).dateStr;
+      const seriesWithLivePrice =
+        baseline.lastBarDate === quoteNyDate && baseline.closes.length > 0
+          ? [...baseline.closes.slice(0, -1), quote.price]
+          : [...baseline.closes, quote.price];
       const rsi14 = computeWilderRsi(seriesWithLivePrice, 14);
       const drawdownPct = computeDrawdownPct(quote.price, baseline.rollingHigh60);
       const dailyChangePct = computeDailyChangePct(quote.price, baseline.lastClose);
@@ -203,8 +221,22 @@ export async function checkIntraday(
     try {
       groupedAlertSent = await sendNtfyNotification(config, groupedPayload, fetchFn);
       if (groupedAlertSent || !config.ntfyTopic) {
-        for (const nextState of alertedNextStates) {
-          await putTickerState(env.MARKET_ALERT_STATE, nextState);
+        const persistResults = await Promise.allSettled(
+          alertedNextStates.map((nextState) => putTickerState(env.MARKET_ALERT_STATE, nextState)),
+        );
+        for (let i = 0; i < persistResults.length; i++) {
+          const result = persistResults[i];
+          if (result.status === "rejected") {
+            hadFailure = true;
+            lastError = result.reason instanceof Error ? result.reason.message : String(result.reason);
+            console.error(
+              JSON.stringify({
+                event: "ticker_state_persist_failed",
+                symbol: alertedNextStates[i].symbol,
+                error: lastError,
+              }),
+            );
+          }
         }
       }
     } catch (error) {
