@@ -59,7 +59,6 @@ describe("selectable market cards & expanded 2-pane chart", () => {
     document.body.innerHTML = `
       <div id="cards"></div>
       <span id="asof"></span>
-      <span id="chart-date-range"></span>
       <div id="chart-container"></div>
       <div id="chart-legend"></div>
       <div id="chart-timeframe"></div>
@@ -70,12 +69,10 @@ describe("selectable market cards & expanded 2-pane chart", () => {
     const cardsEl = document.getElementById("cards")!;
     const asOfEl = document.getElementById("asof")!;
     const announcerEl = document.getElementById("announcer")!;
-    const dateRangeEl = document.getElementById("chart-date-range")!;
     const chartContainerEl = document.getElementById("chart-container")!;
 
     const chart = mountOversoldChart({
       containerEl: chartContainerEl,
-      dateRangeEl,
       legendEl: document.getElementById("chart-legend"),
       timeframeEl: document.getElementById("chart-timeframe"),
       store,
@@ -102,7 +99,6 @@ describe("selectable market cards & expanded 2-pane chart", () => {
     expect(buttons[0].getAttribute("aria-selected")).toBe("true");
     expect(buttons[1].getAttribute("aria-selected")).toBe("false");
     expect(cardsEl.querySelectorAll("svg.sparkline-svg")).toHaveLength(2);
-    expect(dateRangeEl.textContent).toContain("–");
     const svgBefore = chartContainerEl.querySelector("svg.oversold-svg");
     expect(svgBefore?.getAttribute("aria-label")).toContain("VOO");
 

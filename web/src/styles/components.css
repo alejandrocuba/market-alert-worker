@@ -285,25 +285,11 @@
   .chart-card__toolbar {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
     gap: 0.75rem 1rem;
-    padding: 1rem 1.25rem 0.75rem;
+    padding: 0.75rem 1.25rem;
     border-block-end: 1px solid var(--border-hairline);
-  }
-
-  .chart-range-group {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.35rem;
-    margin-inline-start: auto;
-  }
-
-  .chart-date-range {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    font-variant-numeric: tabular-nums;
   }
 
   .chart-card__body {

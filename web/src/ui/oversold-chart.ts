@@ -37,12 +37,11 @@ function formatMonthTick(dateStr: string): string {
 
 export function mountOversoldChart(options: {
   containerEl: HTMLElement;
-  dateRangeEl: HTMLElement | null;
   legendEl: HTMLElement | null;
   timeframeEl: HTMLElement | null;
   store: AppStore;
 }): { destroy(): void } {
-  const { containerEl, dateRangeEl, legendEl, timeframeEl, store } = options;
+  const { containerEl, legendEl, timeframeEl, store } = options;
 
   function renderTimeframes(active: ChartTimeframe): void {
     if (!timeframeEl) return;
@@ -70,10 +69,6 @@ export function mountOversoldChart(options: {
     if (!ticker) return;
 
     const series = sliceSeries(ticker, state.timeframe);
-    if (dateRangeEl) {
-      const rangeStart = series[0]?.date ?? ticker.asOfDate;
-      dateRangeEl.textContent = `${rangeStart} – ${ticker.asOfDate}`;
-    }
 
     if (series.length < 2) {
       const msg = document.createElement("p");

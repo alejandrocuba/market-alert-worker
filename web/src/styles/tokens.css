@@ -48,11 +48,11 @@
     --accent-focus-dark: #f4f5f7;
     --accent-focus-light: #15171c;
 
-    /* Folder-tab panel tokens (darker active surface, neutral slate indicator) */
-    --bg-panel-active-dark: #0c0e13;
+    /* Folder-tab panel tokens (gray active surface, canvas inactive tab, neutral slate indicator) */
+    --bg-panel-active-dark: #1a1e28;
     --bg-panel-active-light: #ffffff;
-    --bg-tab-inactive-dark: #1a1e28;
-    --bg-tab-inactive-light: #e9e7df;
+    --bg-tab-inactive-dark: #090a0c;
+    --bg-tab-inactive-light: #f6f5f0;
     --tab-active-accent-dark: #94a3b8;
     --tab-active-accent-light: #334155;
 
