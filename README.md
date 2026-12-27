@@ -12,7 +12,7 @@ Cloudflare Worker that monitors `VOO` and `VEU` using a two-cron architecture, i
 
 ## Architecture
 
-- **Daily Baseline Sync (`0 22 * * 1-5` UTC):** Fetches ~100 consolidated daily closes per ticker, computes `rollingHigh60`, and stores `baseline:${symbol}` in Cloudflare KV (`MARKET_ALERT_STATE`). Skips writes when `lastBarDate` is unchanged.
+- **Daily Baseline Sync (`0 22 * * 1-5` UTC):** Fetches ~260 consolidated daily closes per ticker, computes `sma200`, `rollingHigh60`, and `rollingHigh252`, and stores `baseline:${symbol}` in Cloudflare KV (`MARKET_ALERT_STATE`). Skips writes when `lastBarDate` is unchanged and the newer baseline fields are already present.
 - **Intraday Check (`*/15 13-21 * * 1-5` UTC):** Gates on `America/New_York` market hours (`09:30–16:00`, Mon–Fri; starts at `13:00 UTC` to cover `09:30 EDT`). Fetches only the current quote, exits silently (`market_closed_or_stale`) if the quote is older than 30 minutes, appends the live price (or replaces today's bar if `baseline.lastBarDate` matches the quote's NY date) in memory, and recalculates `RSI(14)` and `drawdownPct` from scratch.
 - **Market Data Providers:** Uses **Twelve Data** as primary when `MARKET_API_KEY` is configured (sent via `Authorization: apikey <key>` header) and automatically falls back to **Yahoo Finance**.
 - **Grouped Notifications & Safety Nets:**
@@ -29,7 +29,7 @@ Configured via `vars` in `wrangler.jsonc`:
 | Rule | Default | Behavior |
 |---|---|---|
 | `OVERSOLD_WARN` | `drawdownPct <= -5` and `rsi14 <= 35` | Priority `high` |
-| `OVERSOLD_EXTREME` | `rsi14 <= 30` | Priority `urgent` |
+| `OVERSOLD_EXTREME` | `rsi14 <= 30` OR `drawdown252Pct <= -10` | Priority `urgent` |
 | Cooldown | `30` minutes | Minimum time from `lastAlertTs` before re-alerting the same ticker |
 | Hybrid Rearm | `rsi14 >= 45` OR (`>= 10` business days and `>= 2%` lower price) | Resets regime to `NORMAL` or permits a new alert on deeper drops |
 

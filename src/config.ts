@@ -67,6 +67,11 @@ export function parseConfig(env: WorkerEnv): AppConfig {
     warnDrawdownPct: parseNumberEnv("WARN_DRAWDOWN_PCT", env.WARN_DRAWDOWN_PCT, -5),
     warnRsiMax,
     extremeRsiMax,
+    extremeDrawdown252Pct: parseNumberEnv(
+      "EXTREME_DRAWDOWN_252_PCT",
+      env.EXTREME_DRAWDOWN_252_PCT,
+      -10,
+    ),
     rearmRsiMin: parseNumberEnv("REARM_RSI_MIN", env.REARM_RSI_MIN, 45, { positive: true }),
     rearmMinBusinessDays: parseNumberEnv(
       "REARM_MIN_BUSINESS_DAYS",

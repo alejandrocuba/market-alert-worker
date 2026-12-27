@@ -21,7 +21,7 @@ export function formatGroupedMarketAlert(alerts: AlertCandidate[]): NtfyPayload 
   const body = alerts
     .map(
       (a) =>
-        `${a.symbol}: ${formatSignedPct(a.dailyChangePct)} hoy | DD ${formatSignedPct(a.drawdownPct)} | RSI ${a.rsi14.toFixed(1)}`,
+        `${a.symbol}: ${formatSignedPct(a.dailyChangePct)} hoy | DD60 ${formatSignedPct(a.drawdownPct)} | DD52w ${formatSignedPct(a.drawdown252Pct)} | RSI ${a.rsi14.toFixed(1)} | SMA200: ${a.sma200Trend ?? "N/A"}`,
     )
     .join("\n");
 

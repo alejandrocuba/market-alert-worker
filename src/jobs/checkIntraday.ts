@@ -2,6 +2,8 @@ import { parseConfig } from "../config";
 import {
   computeDailyChangePct,
   computeDrawdownPct,
+  computeRollingHigh,
+  computeSma,
   computeWilderRsi,
   isPriceAnomalous,
 } from "../indicators";
@@ -14,7 +16,7 @@ import {
   putTickerState,
 } from "../storage";
 import { getNewYorkParts, isUsMarketOpenWindow } from "../time";
-import type { AlertCandidate, TickerState, WorkerEnv } from "../types";
+import type { AlertCandidate, SmaTrend, TickerState, WorkerEnv } from "../types";
 import { recordHealthOutcome } from "./health";
 
 export interface CheckIntradayOptions {
@@ -39,7 +41,9 @@ export interface CheckTickerSummary {
   price?: number;
   rsi14?: number;
   drawdownPct?: number;
+  drawdown252Pct?: number;
   dailyChangePct?: number;
+  sma200Trend?: SmaTrend | null;
   error?: string;
 }
 
@@ -156,6 +160,12 @@ export async function checkIntraday(
           : [...baseline.closes, quote.price];
       const rsi14 = computeWilderRsi(seriesWithLivePrice, 14);
       const drawdownPct = computeDrawdownPct(quote.price, baseline.rollingHigh60);
+      const rollingHigh252 =
+        baseline.rollingHigh252 ?? computeRollingHigh(seriesWithLivePrice, 252);
+      const drawdown252Pct = computeDrawdownPct(quote.price, rollingHigh252);
+      const sma200 = computeSma(seriesWithLivePrice, 200) ?? baseline.sma200 ?? null;
+      const sma200Trend: SmaTrend | null =
+        sma200 !== null ? (quote.price >= sma200 ? "ARRIBA" : "ABAJO") : null;
       const dailyChangePct = computeDailyChangePct(quote.price, baseline.lastClose);
 
       const currentState = await getTickerState(env.MARKET_ALERT_STATE, symbol);
@@ -164,7 +174,9 @@ export async function checkIntraday(
         price: quote.price,
         dailyChangePct,
         drawdownPct,
+        drawdown252Pct,
         rsi14,
+        sma200Trend,
         nowMs,
         todayNyDate,
         currentState,
@@ -187,7 +199,9 @@ export async function checkIntraday(
           price: quote.price,
           rsi14: Number(rsi14.toFixed(2)),
           drawdownPct: Number(drawdownPct.toFixed(2)),
+          drawdown252Pct: Number(drawdown252Pct.toFixed(2)),
           dailyChangePct: Number(dailyChangePct.toFixed(2)),
+          sma200Trend,
           regime: evaluation.nextState.regime,
           alertTriggered: Boolean(evaluation.alert),
         }),
@@ -199,7 +213,9 @@ export async function checkIntraday(
         price: quote.price,
         rsi14: Number(rsi14.toFixed(2)),
         drawdownPct: Number(drawdownPct.toFixed(2)),
+        drawdown252Pct: Number(drawdown252Pct.toFixed(2)),
         dailyChangePct: Number(dailyChangePct.toFixed(2)),
+        sma200Trend,
       });
     } catch (error) {
       hadFailure = true;

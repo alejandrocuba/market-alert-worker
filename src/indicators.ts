@@ -49,10 +49,26 @@ export function computeWilderRsi(closes: readonly number[], period = 14): number
 }
 
 /**
- * Computes percentage drawdown from the 60-day rolling high (capped at 0% if price sets a new high).
+ * Computes the simple moving average (SMA) over the trailing `window` closes.
+ * Returns null if fewer than `window` closes are available.
  */
-export function computeDrawdownPct(price: number, rollingHigh60: number): number {
-  const effectiveHigh = Math.max(rollingHigh60, price);
+export function computeSma(closes: readonly number[], window = 200): number | null {
+  if (window <= 0 || closes.length < window) {
+    return null;
+  }
+  const slice = closes.slice(-window);
+  let sum = 0;
+  for (const value of slice) {
+    sum += value;
+  }
+  return sum / window;
+}
+
+/**
+ * Computes percentage drawdown from the given rolling high (capped at 0% if price sets a new high).
+ */
+export function computeDrawdownPct(price: number, rollingHigh: number): number {
+  const effectiveHigh = Math.max(rollingHigh, price);
   if (effectiveHigh <= 0) {
     throw new Error("Rolling high must be positive");
   }
