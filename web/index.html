@@ -161,32 +161,36 @@
           >
             <p class="status-feedback">Loading market telemetry&hellip;</p>
           </div>
-        </section>
 
-        <section
-          id="expanded-chart-panel"
-          class="section-block"
-          role="tabpanel"
-          aria-labelledby="chart-heading"
-        >
-          <div class="section-header">
-            <div>
-              <h2 id="chart-heading" class="section-title">Price &amp; Oversold RSI(14)</h2>
-              <p id="chart-subtitle" class="section-subtitle">
-                Loading historical close &amp; RSI series&hellip;
-              </p>
+          <article
+            id="expanded-chart-panel"
+            class="chart-card"
+            role="tabpanel"
+            aria-labelledby="chart-heading"
+          >
+            <div class="chart-card__header">
+              <div>
+                <h3 id="chart-heading" class="section-title">Price &amp; Oversold RSI(14)</h3>
+                <p id="chart-subtitle" class="section-subtitle">
+                  Loading historical close &amp; RSI series&hellip;
+                </p>
+              </div>
             </div>
-            <div
-              id="chart-timeframe"
-              class="segmented-control"
-              role="group"
-              aria-label="Chart timeframe"
-            ></div>
-          </div>
 
-          <div id="chart-container" class="chart-stage">
-            <p class="status-feedback">Waiting for snapshot&hellip;</p>
-          </div>
+            <div id="chart-container" class="chart-card__body">
+              <p class="status-feedback">Waiting for snapshot&hellip;</p>
+            </div>
+
+            <div class="chart-card__footer">
+              <div id="chart-legend" class="chart-legend"></div>
+              <div
+                id="chart-timeframe"
+                class="segmented-control"
+                role="group"
+                aria-label="Chart timeframe"
+              ></div>
+            </div>
+          </article>
         </section>
 
         <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
@@ -212,15 +216,6 @@
                 />
               </svg>
               <span>Made by Zelenia Labs</span>
-            </a>
-            <span class="footer-sep" aria-hidden="true">&middot;</span>
-            <a
-              class="footer-link"
-              href="https://zelenia-labs.github.io/marketwaves/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span>MarketWaves</span>
             </a>
             <span class="footer-copy">&copy; <span id="copyright-year">2026</span></span>
           </div>

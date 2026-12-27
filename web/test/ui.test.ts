@@ -59,10 +59,11 @@ describe("selectable market cards & expanded 2-pane chart", () => {
     document.body.innerHTML = `
       <div id="cards"></div>
       <span id="asof"></span>
-      <h2 id="chart-heading"></h2>
+      <h3 id="chart-heading"></h3>
       <p id="chart-subtitle"></p>
-      <div id="chart-timeframe"></div>
       <div id="chart-container"></div>
+      <div id="chart-legend"></div>
+      <div id="chart-timeframe"></div>
       <div id="announcer"></div>
     `;
 
@@ -77,6 +78,7 @@ describe("selectable market cards & expanded 2-pane chart", () => {
       containerEl: chartContainerEl,
       headingEl: chartHeadingEl,
       subtitleEl: document.getElementById("chart-subtitle"),
+      legendEl: document.getElementById("chart-legend"),
       timeframeEl: document.getElementById("chart-timeframe"),
       store,
     });
@@ -110,6 +112,14 @@ describe("selectable market cards & expanded 2-pane chart", () => {
     expect(store.getState().selectedSymbol).toBe("VEU");
     expect(chartHeadingEl.textContent).toContain("VEU");
     expect(announcerEl.textContent).toContain("VEU");
+
+    // Verify footer legend and timeframe buttons
+    expect(document.getElementById("chart-legend")!.textContent).toContain("Close Price");
+    const tfButtons = Array.from(document.querySelectorAll("#chart-timeframe button"));
+    expect(tfButtons).toHaveLength(3);
+    expect(tfButtons.map((b) => b.textContent)).toEqual(["6M", "1Y", "5Y"]);
+    (tfButtons[2] as HTMLButtonElement).click();
+    expect(store.getState().timeframe).toBe("5Y");
 
     chart.destroy();
   });

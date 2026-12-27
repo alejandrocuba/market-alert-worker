@@ -115,8 +115,8 @@ export function buildTickerSnapshot(input: {
     rsi14,
     regime: classification.regime,
     trend,
-    recentDates: sorted.slice(-260).map((bar) => bar.date),
-    recentCloses: closes.slice(-260).map((close) => roundTo(close, 4)),
+    recentDates: sorted.slice(-1500).map((bar) => bar.date),
+    recentCloses: closes.slice(-1500).map((close) => roundTo(close, 4)),
   };
 }
 
@@ -222,7 +222,7 @@ export function validateSnapshot(raw: unknown): SnapshotV1 {
     if (
       !Array.isArray(item.recentCloses) ||
       item.recentCloses.length < 15 ||
-      item.recentCloses.length > 400
+      item.recentCloses.length > 1600
     ) {
       throw new Error(`Invalid recentCloses length for ${symbol}`);
     }
