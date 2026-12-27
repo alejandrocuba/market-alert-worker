@@ -173,60 +173,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* 30d RSI Sparkline inside Cards */
-  .sparkline-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    inline-size: 100%;
-    padding-block-start: 0.65rem;
-    border-block-start: 1px solid var(--border-hairline);
-  }
-
-  .sparkline-label {
-    font-size: 0.6875rem;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--text-muted);
-    white-space: nowrap;
-  }
-
-  .sparkline-svg {
-    inline-size: 100%;
-    max-inline-size: 11.25rem;
-    block-size: 2.125rem;
-    overflow: visible;
-  }
-
-  .sparkline-ref {
-    stroke: var(--regime-warn);
-    stroke-opacity: 0.45;
-    stroke-width: 1;
-    stroke-dasharray: 2.5 2.5;
-  }
-
-  .sparkline-line {
-    fill: none;
-    stroke: var(--text-secondary);
-    stroke-width: 1.65;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .sparkline-dot--normal {
-    fill: var(--regime-normal);
-  }
-
-  .sparkline-dot--warn {
-    fill: var(--regime-warn);
-  }
-
-  .sparkline-dot--extreme {
-    fill: var(--regime-extreme);
-  }
-
   /* Badges */
   .badge {
     display: inline-flex;
@@ -295,12 +241,12 @@
     padding: 0.5rem 1rem 0.75rem;
   }
 
-  /* Segmented Control (3M / 6M / 1Y) */
+  /* Segmented Control (6M / 1Y / 5Y) */
   .segmented-control {
     display: inline-flex;
     padding: 0.2rem;
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-sm);
     gap: 0.2rem;
   }
@@ -318,11 +264,12 @@
 
     &:hover {
       color: var(--text-primary);
+      background-color: var(--bg-hover);
     }
 
     &[aria-pressed="true"] {
-      background-color: var(--bg-elevated);
-      color: var(--text-primary);
+      background-color: var(--text-primary);
+      color: var(--bg-canvas);
     }
   }
 

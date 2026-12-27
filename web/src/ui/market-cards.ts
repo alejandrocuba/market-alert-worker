@@ -1,7 +1,5 @@
-import { computeIndicatorSeries, type Regime, type SnapshotV1, type TickerSnapshot } from "@market-alerts/core";
+import type { Regime, SnapshotV1, TickerSnapshot } from "@market-alerts/core";
 import type { AppStore } from "../state/store";
-
-const SVG_NS = "http://www.w3.org/2000/svg";
 
 export function formatRegimeBadge(regime: Regime): { label: string; className: string } {
   switch (regime) {
@@ -32,69 +30,6 @@ function createMetricItem(label: string, value: string, extraBadge?: HTMLElement
 
   item.append(labelEl, valueEl);
   return item;
-}
-
-function createRsiSparkline(ticker: TickerSnapshot): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 180 34");
-  svg.setAttribute("class", "sparkline-svg");
-  svg.setAttribute("aria-hidden", "true");
-
-  const series = computeIndicatorSeries(ticker.recentDates, ticker.recentCloses)
-    .filter((pt): pt is typeof pt & { rsi14: number } => pt.rsi14 !== null)
-    .slice(-30);
-
-  if (series.length < 2) {
-    return svg;
-  }
-
-  const width = 180;
-  const height = 34;
-  const padY = 4;
-  const yForRsi = (rsi: number): number => {
-    const clamped = Math.max(10, Math.min(90, rsi));
-    return padY + ((90 - clamped) / 80) * (height - padY * 2);
-  };
-
-  // Subtle 35 Warn reference line
-  const warnY = yForRsi(35);
-  const refLine = document.createElementNS(SVG_NS, "line");
-  refLine.setAttribute("x1", "0");
-  refLine.setAttribute("x2", String(width));
-  refLine.setAttribute("y1", warnY.toFixed(1));
-  refLine.setAttribute("y2", warnY.toFixed(1));
-  refLine.setAttribute("class", "sparkline-ref");
-  svg.append(refLine);
-
-  const coords = series.map((pt, idx) => {
-    const x = (idx / (series.length - 1)) * (width - 6) + 3;
-    const y = yForRsi(pt.rsi14);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  });
-
-  const polyline = document.createElementNS(SVG_NS, "polyline");
-  polyline.setAttribute("points", coords.join(" "));
-  polyline.setAttribute("class", "sparkline-line");
-  svg.append(polyline);
-
-  const lastPt = series[series.length - 1];
-  const lastX = width - 3;
-  const lastY = yForRsi(lastPt.rsi14);
-  const dot = document.createElementNS(SVG_NS, "circle");
-  dot.setAttribute("cx", String(lastX));
-  dot.setAttribute("cy", lastY.toFixed(1));
-  dot.setAttribute("r", "2.8");
-  dot.setAttribute(
-    "class",
-    lastPt.rsi14 <= 30
-      ? "sparkline-dot sparkline-dot--extreme"
-      : lastPt.rsi14 <= 35
-        ? "sparkline-dot sparkline-dot--warn"
-        : "sparkline-dot sparkline-dot--normal",
-  );
-  svg.append(dot);
-
-  return svg;
 }
 
 function createTickerCard(
@@ -173,15 +108,7 @@ function createTickerCard(
     ),
   );
 
-  const sparkRow = document.createElement("div");
-  sparkRow.className = "sparkline-row";
-
-  const sparkLabel = document.createElement("span");
-  sparkLabel.className = "sparkline-label";
-  sparkLabel.textContent = "30d RSI(14)";
-  sparkRow.append(sparkLabel, createRsiSparkline(ticker));
-
-  card.append(top, priceRow, metrics, sparkRow);
+  card.append(top, priceRow, metrics);
   return card;
 }
 

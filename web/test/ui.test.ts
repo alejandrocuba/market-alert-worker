@@ -98,7 +98,6 @@ describe("selectable market cards & expanded 2-pane chart", () => {
     expect(buttons).toHaveLength(2);
     expect(buttons[0].getAttribute("aria-selected")).toBe("true");
     expect(buttons[1].getAttribute("aria-selected")).toBe("false");
-    expect(cardsEl.querySelectorAll("svg.sparkline-svg")).toHaveLength(2);
     const svgBefore = chartContainerEl.querySelector("svg.oversold-svg");
     expect(svgBefore?.getAttribute("aria-label")).toContain("VOO");
 
