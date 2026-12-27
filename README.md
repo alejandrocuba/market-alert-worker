@@ -65,27 +65,37 @@ curl -sS -X POST -H "Authorization: Bearer $TEST_SECRET" "https://<your-worker>.
 
 ```bash
 pnpm install
-pnpm run check:all      # Worker + core + web typecheck, tests, and Vite build
-pnpm run snapshot:generate # Refresh sanitized web/public/data/snapshot.json
-pnpm run web:dev        # Start local Vite dev server for the Pages app
-pnpm run dev            # Test Worker locally against live KV (with TEST_SECRET in .dev.vars)
-pnpm run dev:cron       # Simulate Cron Triggers locally (/__scheduled?cron=...)
-pnpm run logs           # Stream live production logs (wrangler tail)
-pnpm run secrets        # List secret names configured in Cloudflare (never values)
+pnpm run dev                # Start local Vite dev server for the web app
+pnpm run check              # Web typecheck, tests, and Vite build
+pnpm run snapshot:generate  # Refresh sanitized web/public/data/snapshot.json
+pnpm run worker:check       # Worker + core typecheck and tests with coverage
+pnpm run check:all          # Full verification (web + worker + core)
+pnpm run worker:dev         # Test Worker locally against live KV (with TEST_SECRET in .dev.vars)
+pnpm run worker:dev:cron    # Simulate Cron Triggers locally (/__scheduled?cron=...)
+pnpm run worker:logs        # Stream live production logs (wrangler tail)
+pnpm run worker:secrets     # List secret names configured in Cloudflare (never values)
 ```
 
 | Script | Command | Purpose |
 |---|---|---|
-| `dev` | `wrangler dev` | Local HTTP testing against live KV (`remote: true`) |
-| `dev:cron` | `wrangler dev --test-scheduled` | Trigger scheduled crons locally via `/__scheduled` |
-| `logs` | `wrangler tail` | Stream live production logs |
-| `secrets` | `wrangler secret list` | Verify configured Cloudflare secret names |
-| `typecheck` | `tsc --noEmit` | Run strict TypeScript type-checking |
-| `test` | `vitest run` | Run unit & integration tests |
-| `test:coverage` | `vitest run --coverage` | Run tests with V8 coverage report |
-| `check` | `pnpm run typecheck && pnpm run test:coverage` | Full local verification suite |
-| `types` | `wrangler types` | Regenerate `worker-configuration.d.ts` after editing `wrangler.jsonc` |
-| `deploy` | `wrangler deploy` | Deploy the Worker to Cloudflare |
+| `dev` | `pnpm --filter @market-alerts/web dev` | Start Vite dev server for the web app |
+| `build` | `pnpm --filter @market-alerts/web build` | Build web app for GitHub Pages |
+| `preview` | `pnpm --filter @market-alerts/web preview` | Preview built web app locally |
+| `typecheck` | `pnpm --filter @market-alerts/web typecheck` | Typecheck web app |
+| `test` | `pnpm --filter @market-alerts/web test` | Run web app unit tests |
+| `check` | `pnpm run typecheck && pnpm run test && pnpm run build` | Full web verification |
+| `snapshot:generate` | `tsx scripts/generate-snapshot.ts` | Generate sanitized `snapshot.json` |
+| `worker:dev` | `wrangler dev` | Local Worker HTTP testing against live KV (`remote: true`) |
+| `worker:dev:cron` | `wrangler dev --test-scheduled` | Trigger scheduled crons locally via `/__scheduled` |
+| `worker:logs` | `wrangler tail` | Stream live production Worker logs |
+| `worker:secrets` | `wrangler secret list` | Verify configured Cloudflare secret names |
+| `worker:typecheck` | `tsc --noEmit` | Run strict TypeScript type-checking for Worker & core |
+| `worker:test` | `vitest run` | Run Worker & core unit/integration tests |
+| `worker:test:coverage` | `vitest run --coverage` | Run Worker & core tests with V8 coverage report |
+| `worker:check` | `pnpm run worker:typecheck && pnpm run worker:test:coverage` | Full Worker & core verification suite |
+| `worker:types` | `wrangler types` | Regenerate `worker-configuration.d.ts` after editing `wrangler.jsonc` |
+| `worker:deploy` | `wrangler deploy` | Deploy the Worker to Cloudflare |
+| `check:all` | `pnpm run check && pnpm run worker:check` | Full monorepo verification suite |
 
 CI (`.github/workflows/ci.yml`) runs `typecheck`, `test`, and `wrangler deploy --dry-run` on every push to `main` and pull request.
 

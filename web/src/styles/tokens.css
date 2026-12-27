@@ -48,6 +48,12 @@
     --accent-focus-dark: #f4f5f7;
     --accent-focus-light: #15171c;
 
+    /* Folder-tab panel tokens (gray active surface, canvas inactive tab) */
+    --bg-panel-active-dark: #1a1e28;
+    --bg-panel-active-light: #ffffff;
+    --bg-tab-inactive-dark: #090a0c;
+    --bg-tab-inactive-light: #f6f5f0;
+
     /* Semantic regime & trend tokens */
     --regime-normal-dark: #10b981;
     --regime-normal-light: #047857;
@@ -82,6 +88,8 @@
     --text-muted: var(--text-muted-dark);
     --accent-primary: var(--accent-primary-dark);
     --accent-focus: var(--accent-focus-dark);
+    --bg-panel-active: var(--bg-panel-active-dark);
+    --bg-tab-inactive: var(--bg-tab-inactive-dark);
     --regime-normal: var(--regime-normal-dark);
     --regime-normal-ink: var(--regime-normal-ink-dark);
     --regime-normal-bg: var(--regime-normal-bg-dark);
@@ -107,6 +115,8 @@
       --text-muted: var(--text-muted-light);
       --accent-primary: var(--accent-primary-light);
       --accent-focus: var(--accent-focus-light);
+      --bg-panel-active: var(--bg-panel-active-light);
+      --bg-tab-inactive: var(--bg-tab-inactive-light);
       --regime-normal: var(--regime-normal-light);
       --regime-normal-ink: var(--regime-normal-ink-light);
       --regime-normal-bg: var(--regime-normal-bg-light);
@@ -133,6 +143,8 @@
       --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
       --accent-primary: light-dark(var(--accent-primary-light), var(--accent-primary-dark));
       --accent-focus: light-dark(var(--accent-focus-light), var(--accent-focus-dark));
+      --bg-panel-active: light-dark(var(--bg-panel-active-light), var(--bg-panel-active-dark));
+      --bg-tab-inactive: light-dark(var(--bg-tab-inactive-light), var(--bg-tab-inactive-dark));
       --regime-normal: light-dark(var(--regime-normal-light), var(--regime-normal-dark));
       --regime-normal-ink: light-dark(var(--regime-normal-ink-light), var(--regime-normal-ink-dark));
       --regime-normal-bg: light-dark(var(--regime-normal-bg-light), var(--regime-normal-bg-dark));

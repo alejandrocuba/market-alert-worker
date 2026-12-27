@@ -102,10 +102,19 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .telemetry-tabs-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
   .market-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
-    gap: 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem;
+    align-items: stretch;
+    position: relative;
+    z-index: 2;
   }
 
   .chart-viewport {

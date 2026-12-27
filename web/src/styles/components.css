@@ -57,7 +57,7 @@
     display: inline-flex;
   }
 
-  /* Selectable Telemetry Cards */
+  /* Selectable Folder-Tab Telemetry Cards */
   .telemetry-card {
     display: flex;
     flex-direction: column;
@@ -65,20 +65,31 @@
     inline-size: 100%;
     padding: 1.25rem;
     text-align: left;
-    background-color: var(--bg-surface);
+    background-color: var(--bg-tab-inactive);
     border: 1px solid var(--border-hairline);
     border-radius: var(--radius-md);
+    margin-block-end: 0.5rem;
+    opacity: 0.72;
     transition:
       border-color var(--transition-fast),
-      background-color var(--transition-fast);
+      background-color var(--transition-fast),
+      opacity var(--transition-fast);
 
     &:hover {
+      opacity: 0.92;
       border-color: var(--border-strong);
-      background-color: var(--bg-elevated);
     }
 
     &[aria-selected="true"] {
-      border-color: var(--accent-primary);
+      background-color: var(--bg-panel-active);
+      border: 1px solid var(--border-strong);
+      border-block-end: 1px solid var(--bg-panel-active);
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
+      margin-block-end: -1px;
+      padding-block-end: calc(1.25rem + 0.5rem);
+      opacity: 1;
+      position: relative;
+      z-index: 3;
     }
   }
 
@@ -162,70 +173,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* 30d RSI Sparkline inside Cards */
-  .sparkline-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    inline-size: 100%;
-    padding-block-start: 0.65rem;
-    border-block-start: 1px solid var(--border-hairline);
-  }
-
-  .sparkline-label {
-    font-size: 0.6875rem;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--text-muted);
-    white-space: nowrap;
-  }
-
-  .sparkline-svg {
-    inline-size: 100%;
-    max-inline-size: 11.25rem;
-    block-size: 2.125rem;
-    overflow: visible;
-  }
-
-  .sparkline-ref {
-    stroke: var(--regime-warn);
-    stroke-opacity: 0.45;
-    stroke-width: 1;
-    stroke-dasharray: 2.5 2.5;
-  }
-
-  .sparkline-line {
-    fill: none;
-    stroke: var(--text-secondary);
-    stroke-width: 1.65;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .sparkline-dot--normal {
-    fill: var(--regime-normal);
-  }
-
-  .sparkline-dot--warn {
-    fill: var(--regime-warn);
-  }
-
-  .sparkline-dot--extreme {
-    fill: var(--regime-extreme);
-  }
-
-  .telemetry-card__cue {
-    font-size: 0.75rem;
-    font-weight: 500;
-    color: var(--text-muted);
-  }
-
-  .telemetry-card[aria-selected="true"] .telemetry-card__cue {
-    color: var(--accent-primary);
-  }
-
   /* Badges */
   .badge {
     display: inline-flex;
@@ -261,42 +208,45 @@
     border: 1px solid var(--border-hairline);
   }
 
-  /* Chart Card (matches telemetry-card system) */
+  /* Chart Card (fuses with active ETF tab into L-shape) */
   .chart-card {
     display: flex;
     flex-direction: column;
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-hairline);
-    border-radius: var(--radius-md);
+    background-color: var(--bg-panel-active);
+    border: 1px solid var(--border-strong);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    position: relative;
+    z-index: 1;
   }
 
-  .chart-card__header {
-    padding: 1.125rem 1.25rem 0.75rem;
+  .telemetry-tabs-shell:has(.telemetry-card:first-child[aria-selected="true"]) .chart-card {
+    border-start-end-radius: var(--radius-md);
   }
 
-  .chart-card__body {
-    padding: 0.25rem 1rem 0.75rem;
+  .telemetry-tabs-shell:has(.telemetry-card:last-child[aria-selected="true"]) .chart-card {
+    border-start-start-radius: var(--radius-md);
   }
 
-  .chart-card__footer {
+  .chart-card__toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem 1rem;
     padding: 0.75rem 1.25rem;
-    border-block-start: 1px solid var(--border-hairline);
-    background-color: var(--bg-elevated);
-    border-end-start-radius: var(--radius-md);
-    border-end-end-radius: var(--radius-md);
+    border-block-end: 1px solid var(--border-hairline);
   }
 
-  /* Segmented Control (3M / 6M / 1Y) */
+  .chart-card__body {
+    padding: 0.5rem 1rem 0.75rem;
+  }
+
+  /* Segmented Control (6M / 1Y / 5Y) */
   .segmented-control {
     display: inline-flex;
     padding: 0.2rem;
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-sm);
     gap: 0.2rem;
   }
@@ -314,11 +264,12 @@
 
     &:hover {
       color: var(--text-primary);
+      background-color: var(--bg-hover);
     }
 
     &[aria-pressed="true"] {
-      background-color: var(--bg-elevated);
-      color: var(--text-primary);
+      background-color: var(--text-primary);
+      color: var(--bg-canvas);
     }
   }
 
@@ -528,6 +479,30 @@
 
   .info-popover__body {
     color: var(--text-secondary);
+  }
+
+  @media (max-width: 40rem) {
+    .market-grid {
+      grid-template-columns: 1fr;
+      gap: 0.625rem;
+      margin-block-end: 0.75rem;
+    }
+
+    .telemetry-card,
+    .telemetry-card[aria-selected="true"] {
+      margin-block-end: 0;
+      border-radius: var(--radius-md);
+      border-block-end: 1px solid var(--border-hairline);
+      padding-block-end: 1.25rem;
+    }
+
+    .telemetry-card[aria-selected="true"] {
+      border-color: var(--border-strong);
+    }
+
+    .chart-card {
+      border-radius: var(--radius-md);
+    }
   }
 
   @media (pointer: coarse) {

@@ -33,8 +33,6 @@ function bootstrap(): void {
   const cardsEl = document.getElementById("market-cards");
   const asOfEl = document.getElementById("snapshot-as-of");
   const chartContainerEl = document.getElementById("chart-container");
-  const chartHeadingEl = document.getElementById("chart-heading");
-  const chartSubtitleEl = document.getElementById("chart-subtitle");
   const legendEl = document.getElementById("chart-legend");
   const timeframeEl = document.getElementById("chart-timeframe");
   const announcerEl = document.getElementById("sr-announcer");
@@ -54,8 +52,6 @@ function bootstrap(): void {
 
   mountOversoldChart({
     containerEl: chartContainerEl,
-    headingEl: chartHeadingEl,
-    subtitleEl: chartSubtitleEl,
     legendEl,
     timeframeEl,
     store,

@@ -28,7 +28,7 @@ export function createStore(initialTheme: ThemeMode = "dark"): AppStore {
     theme: initialTheme,
     snapshot: null,
     selectedSymbol: "VOO",
-    timeframe: "6M",
+    timeframe: "1Y",
   };
 
   const listeners = new Set<Listener>();

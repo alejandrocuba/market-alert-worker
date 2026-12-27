@@ -59,8 +59,6 @@ describe("selectable market cards & expanded 2-pane chart", () => {
     document.body.innerHTML = `
       <div id="cards"></div>
       <span id="asof"></span>
-      <h3 id="chart-heading"></h3>
-      <p id="chart-subtitle"></p>
       <div id="chart-container"></div>
       <div id="chart-legend"></div>
       <div id="chart-timeframe"></div>
@@ -71,13 +69,10 @@ describe("selectable market cards & expanded 2-pane chart", () => {
     const cardsEl = document.getElementById("cards")!;
     const asOfEl = document.getElementById("asof")!;
     const announcerEl = document.getElementById("announcer")!;
-    const chartHeadingEl = document.getElementById("chart-heading")!;
     const chartContainerEl = document.getElementById("chart-container")!;
 
     const chart = mountOversoldChart({
       containerEl: chartContainerEl,
-      headingEl: chartHeadingEl,
-      subtitleEl: document.getElementById("chart-subtitle"),
       legendEl: document.getElementById("chart-legend"),
       timeframeEl: document.getElementById("chart-timeframe"),
       store,
@@ -103,14 +98,14 @@ describe("selectable market cards & expanded 2-pane chart", () => {
     expect(buttons).toHaveLength(2);
     expect(buttons[0].getAttribute("aria-selected")).toBe("true");
     expect(buttons[1].getAttribute("aria-selected")).toBe("false");
-    expect(cardsEl.querySelectorAll("svg.sparkline-svg")).toHaveLength(2);
-    expect(chartHeadingEl.textContent).toContain("VOO");
-    expect(chartContainerEl.querySelector("svg.oversold-svg")).not.toBeNull();
+    const svgBefore = chartContainerEl.querySelector("svg.oversold-svg");
+    expect(svgBefore?.getAttribute("aria-label")).toContain("VOO");
 
     // Click VEU card to switch expanded chart
     (buttons[1] as HTMLButtonElement).click();
     expect(store.getState().selectedSymbol).toBe("VEU");
-    expect(chartHeadingEl.textContent).toContain("VEU");
+    const svgAfter = chartContainerEl.querySelector("svg.oversold-svg");
+    expect(svgAfter?.getAttribute("aria-label")).toContain("VEU");
     expect(announcerEl.textContent).toContain("VEU");
 
     // Verify footer legend and timeframe buttons
