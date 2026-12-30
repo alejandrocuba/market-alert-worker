@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/zelenia-labs/marketalerts/compare/v1.1.0...v1.1.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deploy:** drop workingDirectory since artifact strips web prefix ([#31](https://github.com/zelenia-labs/marketalerts/issues/31)) ([4181767](https://github.com/zelenia-labs/marketalerts/commit/4181767339bc240ae48d3cc034ed28877d5b46e5))
+
 ## [1.1.0](https://github.com/zelenia-labs/marketalerts/compare/v1.0.0...v1.1.0) (2026-12-30)
 
 
