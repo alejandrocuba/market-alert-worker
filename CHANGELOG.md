@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/zelenia-labs/marketalerts/compare/v1.0.0...v1.1.0) (2026-12-30)
+
+
+### Features
+
+* **deploy:** migrate web dashboard from GitHub Pages to Cloudflare Workers Static Assets ([#29](https://github.com/zelenia-labs/marketalerts/issues/29)) ([85fd8f8](https://github.com/zelenia-labs/marketalerts/commit/85fd8f81410963b1a3fdfdb1b837afc5d2de3f13))
+
 ## 1.0.0 (2026-12-29)
 
 
